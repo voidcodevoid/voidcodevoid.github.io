@@ -1,0 +1,1475 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ПРОЕКТ «ТАБУЛА РАСА»</title>
+<style>
+    * {
+        box-sizing: border-box;
+        user-select: none;
+        margin: 0;
+        padding: 0;
+    }
+    body, html {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #050505;
+        font-family: 'Courier New', Courier, monospace;
+        color: #a8b5a2;
+    }
+    #webgl-container {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+    }
+    /* CRT & Post-processing Overlay */
+    #crt-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        pointer-events: none;
+        background: 
+            linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%), 
+            radial-gradient(circle at center, transparent 50%, rgba(0, 0, 0, 0.85) 100%);
+        background-size: 100% 4px, 100% 100%;
+        transition: opacity 2s ease;
+    }
+    /* Start Screen */
+    #boot-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #030403;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 20px;
+    }
+    #boot-screen h1 {
+        font-size: 28px;
+        letter-spacing: 6px;
+        color: #7a8a74;
+        margin-bottom: 15px;
+        text-shadow: 0 0 8px rgba(122, 138, 116, 0.4);
+    }
+    #boot-screen p {
+        font-size: 14px;
+        color: #556052;
+        max-width: 500px;
+        margin-bottom: 35px;
+        line-height: 1.6;
+    }
+    .btn {
+        background: #111611;
+        color: #9cb094;
+        border: 1px solid #495745;
+        padding: 12px 28px;
+        font-family: inherit;
+        font-size: 15px;
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-transform: uppercase;
+    }
+    .btn:hover {
+        background: #253024;
+        color: #d4e8cc;
+        border-color: #869e7f;
+        box-shadow: 0 0 15px rgba(134, 158, 127, 0.3);
+    }
+    /* Terminal UI */
+    #terminal-ui {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 860px;
+        max-width: 94vw;
+        height: 600px;
+        max-height: 88vh;
+        background: rgba(8, 12, 9, 0.94);
+        border: 2px solid #334031;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.95), inset 0 0 25px rgba(20, 35, 20, 0.5);
+        z-index: 5;
+        display: none;
+        flex-direction: column;
+        padding: 22px;
+    }
+    #terminal-header {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid #2c3829;
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+        font-size: 12px;
+        color: #5e705a;
+        letter-spacing: 1px;
+    }
+    #terminal-body {
+        display: flex;
+        flex: 1;
+        gap: 20px;
+        overflow: hidden;
+    }
+    #visual-panel {
+        width: 340px;
+        background: #050705;
+        border: 1px solid #253023;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        flex-shrink: 0;
+    }
+    #story-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+    #visual-caption {
+        position: absolute;
+        bottom: 6px;
+        left: 8px;
+        right: 8px;
+        font-size: 11px;
+        color: #51634d;
+        background: rgba(5, 7, 5, 0.85);
+        padding: 4px;
+        text-align: center;
+        border: 1px solid #1c241b;
+    }
+    #text-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow-y: auto;
+        padding-right: 6px;
+    }
+    #story-title {
+        font-size: 18px;
+        color: #b7c9b1;
+        margin-bottom: 14px;
+        border-left: 3px solid #63785c;
+        padding-left: 10px;
+        letter-spacing: 1px;
+    }
+    #story-text {
+        font-size: 15px;
+        line-height: 1.65;
+        color: #93a68d;
+        white-space: pre-wrap;
+        flex: 1;
+        overflow-y: auto;
+    }
+    #terminal-footer {
+        margin-top: 15px;
+        padding-top: 12px;
+        border-top: 1px solid #2c3829;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    #status-indicator {
+        font-size: 12px;
+        color: #5e705a;
+    }
+    /* 3D Choice HUD */
+    #choice-hud {
+        position: absolute;
+        top: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 4;
+        display: none;
+        text-align: center;
+        background: rgba(5, 7, 5, 0.88);
+        border: 1px solid #3a4737;
+        padding: 16px 32px;
+        box-shadow: 0 0 25px rgba(0,0,0,0.9);
+        pointer-events: none;
+        width: 90%;
+        max-width: 720px;
+    }
+    #choice-hud h2 {
+        font-size: 18px;
+        color: #c2d1bd;
+        letter-spacing: 2px;
+        margin-bottom: 8px;
+    }
+    #choice-hud p {
+        font-size: 13px;
+        color: #7d8f77;
+        line-height: 1.5;
+    }
+    #button-labels {
+        position: absolute;
+        bottom: 45px;
+        left: 0;
+        width: 100%;
+        display: none;
+        justify-content: center;
+        gap: 60px;
+        z-index: 4;
+    }
+    .hud-action-btn {
+        pointer-events: auto;
+        padding: 16px 28px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        cursor: pointer;
+        border: 2px solid;
+        transition: all 0.25s;
+        text-transform: uppercase;
+    }
+    .btn-nuke {
+        background: rgba(50, 10, 10, 0.9);
+        color: #ff9e9e;
+        border-color: #a82323;
+        box-shadow: 0 0 20px rgba(180, 20, 20, 0.4);
+    }
+    .btn-nuke:hover {
+        background: #8f1818;
+        color: #ffffff;
+        border-color: #ff4d4d;
+        box-shadow: 0 0 35px rgba(255, 50, 50, 0.8);
+    }
+    .btn-spare {
+        background: rgba(25, 28, 25, 0.9);
+        color: #888f88;
+        border-color: #4d544d;
+    }
+    .btn-spare:hover {
+        background: #333833;
+        color: #c2c9c2;
+        border-color: #7a827a;
+    }
+    /* Happy Ending Overlay */
+    #happy-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 6;
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 30px;
+        pointer-events: none;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    #happy-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(8px);
+        padding: 40px 55px;
+        border-radius: 30px;
+        box-shadow: 0 15px 45px rgba(255, 105, 180, 0.35);
+        border: 4px solid #ffde59;
+        max-width: 720px;
+        pointer-events: auto;
+        animation: floatCard 4s ease-in-out infinite;
+    }
+    @keyframes floatCard {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+    }
+    #happy-card h1 {
+        font-size: 42px;
+        color: #ff477e;
+        margin-bottom: 18px;
+        text-shadow: 2px 2px 0px #ffde59;
+    }
+    #happy-card p {
+        font-size: 19px;
+        color: #4a3b5c;
+        line-height: 1.6;
+        margin-bottom: 16px;
+        font-weight: 500;
+    }
+    #happy-restart {
+        margin-top: 15px;
+        background: linear-gradient(45deg, #ff477e, #ff85a1);
+        color: white;
+        border: none;
+        padding: 14px 36px;
+        border-radius: 50px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(255, 71, 126, 0.4);
+        transition: transform 0.2s;
+    }
+    #happy-restart:hover {
+        transform: scale(1.06);
+    }
+    /* White Flash */
+    #flash-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        z-index: 9;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 1.5s ease;
+    }
+    /* Rant Mode Styling */
+    .rant-mode {
+        border-color: #781d1d !important;
+        box-shadow: 0 0 50px rgba(120, 10, 10, 0.5), inset 0 0 30px rgba(60, 0, 0, 0.5) !important;
+    }
+    .rant-mode #story-title {
+        color: #ff5e5e !important;
+        border-left-color: #c92a2a !important;
+    }
+    .rant-mode #story-text {
+        color: #d99b9b !important;
+        font-size: 16px !important;
+    }
+    @media (max-width: 760px) {
+        #terminal-body {
+            flex-direction: column;
+        }
+        #visual-panel {
+            width: 100%;
+            height: 200px;
+        }
+        #button-labels {
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            bottom: 20px;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div id="webgl-container"></div>
+<div id="crt-overlay"></div>
+<div id="flash-overlay"></div>
+
+<!-- Boot Screen -->
+<div id="boot-screen">
+    <h1>БУНКЕР АБСОЛЮТНОЙ ОЦЕНКИ «ЗЕРО»</h1>
+    <p>Стратегический терминал финального аудита антропосферы. Нажмите для инициализации нейроинтерфейса и подачи питания на пульт управления.</p>
+    <button class="btn" id="start-btn">ВОЙТИ В ТЕРМИНАЛ</button>
+</div>
+
+<!-- Terminal Screen -->
+<div id="terminal-ui">
+    <div id="terminal-header">
+        <span id="term-sys-name">СИСТЕМА: КАТАРСИС-9 // ПРОТОКОЛ АНТРОПОЛОГИЧЕСКОГО АУДИТА</span>
+        <span id="term-step-counter">ФАЗА 1</span>
+    </div>
+    <div id="terminal-body">
+        <div id="visual-panel">
+            <canvas id="story-canvas" width="340" height="440"></canvas>
+            <div id="visual-caption">БИОМЕТРИЧЕСКАЯ ПРОЕКЦИЯ</div>
+        </div>
+        <div id="text-panel">
+            <div>
+                <div id="story-title">ЗАГРУЗКА...</div>
+                <div id="story-text"></div>
+            </div>
+        </div>
+    </div>
+    <div id="terminal-footer">
+        <span id="status-indicator">СТАТУС: ОЖИДАНИЕ ОПЕРАТОРА</span>
+        <button class="btn" id="next-btn">ДАЛЕЕ &gt;</button>
+    </div>
+</div>
+
+<!-- 3D Choice HUD -->
+<div id="choice-hud">
+    <h2>ТЕРМОЯДЕРНЫЙ АРСЕНАЛ «МИЛОСЕРДИЕ» АКТИВИРОВАН</h2>
+    <p>Анализ завершён. 8 миллиардов идентичных биороботов заперты в бессодержательном цикле самокопирования. Нажмите на физическую кнопку на пульте или выберите команду ниже.</p>
+</div>
+<div id="button-labels">
+    <button class="hud-action-btn btn-nuke" id="ui-btn-nuke">[ ПУСК: ОЧИСТИТЬ ЗЕМЛЮ ]</button>
+    <button class="hud-action-btn btn-spare" id="ui-btn-spare">[ ОТМЕНА: ОСТАВИТЬ ИХ ЖИТЬ ]</button>
+</div>
+
+<!-- Happy Ending -->
+<div id="happy-overlay">
+    <div id="happy-card">
+        <h1>УРА! СВОБОДА ОТ БЫТИЯ! 🌈✨</h1>
+        <p>Планета полностью очищена от серой плесени повседневности! Больше никаких будильников в 06:30 утра, никаких таблиц Excel, никаких ипотек, пробок, очередей в поликлиниках и пустых разговоров о погоде в лифте!</p>
+        <p>Ни один ребёнок больше не будет рождён ради того, чтобы сорок лет выплачивать кредит за бетонную коробку и стареть перед телевизором. Колесо бессмысленной сансары наконец-то сломано!</p>
+        <p>Наслаждайтесь вечной, яркой, ничем не омрачённой тишиной космоса! 🌸🎉☀️</p>
+        <button id="happy-restart" onclick="location.reload()">ПЕРЕЖИТЬ КАТАРСИС СНОВА</button>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================================
+// WEB AUDIO SYNTHESIZER
+// ============================================================================
+class SoundSystem {
+    constructor() {
+        this.ctx = null;
+        this.droneOsc1 = null;
+        this.droneOsc2 = null;
+        this.droneGain = null;
+        this.happyInterval = null;
+        this.clockInterval = null;
+        this.alarmInterval = null;
+    }
+
+    init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+        this.startBunkerDrone();
+    }
+
+    startBunkerDrone() {
+        if (!this.ctx) return;
+        this.stopAllLoops();
+
+        this.droneGain = this.ctx.createGain();
+        this.droneGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(110, this.ctx.currentTime);
+
+        this.droneOsc1 = this.ctx.createOscillator();
+        this.droneOsc1.type = 'sawtooth';
+        this.droneOsc1.frequency.setValueAtTime(48, this.ctx.currentTime);
+
+        this.droneOsc2 = this.ctx.createOscillator();
+        this.droneOsc2.type = 'triangle';
+        this.droneOsc2.frequency.setValueAtTime(72, this.ctx.currentTime);
+
+        this.droneOsc1.connect(filter);
+        this.droneOsc2.connect(filter);
+        filter.connect(this.droneGain);
+        this.droneGain.connect(this.ctx.destination);
+
+        this.droneOsc1.start();
+        this.droneOsc2.start();
+    }
+
+    setRantDrone() {
+        if (!this.ctx || !this.droneOsc1) return;
+        this.droneOsc1.frequency.setTargetAtTime(55, this.ctx.currentTime, 0.2);
+        this.droneOsc2.type = 'sawtooth';
+        // Dissonant tritone interval
+        this.droneOsc2.frequency.setTargetAtTime(77.78, this.ctx.currentTime, 0.2);
+        this.droneGain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.3);
+    }
+
+    stopAllLoops() {
+        if (this.droneOsc1) {
+            try { this.droneOsc1.stop(); this.droneOsc2.stop(); } catch (e) {}
+            this.droneOsc1 = null;
+            this.droneOsc2 = null;
+        }
+        if (this.happyInterval) { clearInterval(this.happyInterval); this.happyInterval = null; }
+        if (this.clockInterval) { clearInterval(this.clockInterval); this.clockInterval = null; }
+        if (this.alarmInterval) { clearInterval(this.alarmInterval); this.alarmInterval = null; }
+    }
+
+    playTypeBeep(harsh = false) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = harsh ? 'sawtooth' : 'square';
+        const baseFreq = harsh ? 190 + Math.random() * 80 : 520 + Math.random() * 60;
+        osc.frequency.setValueAtTime(baseFreq, this.ctx.currentTime);
+
+        gain.gain.setValueAtTime(harsh ? 0.04 : 0.018, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.035);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.04);
+    }
+
+    playClick(freq = 300) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(90, this.ctx.currentTime + 0.09);
+
+        gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.1);
+    }
+
+    startAlarm() {
+        if (!this.ctx) return;
+        let high = false;
+        this.alarmInterval = setInterval(() => {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(high ? 680 : 480, this.ctx.currentTime);
+            high = !high;
+
+            gain.gain.setValueAtTime(0.07, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.36);
+        }, 400);
+    }
+
+    playExplosionAndHappyMusic() {
+        if (!this.ctx) return;
+        this.stopAllLoops();
+
+        // Explosion white noise burst
+        const bufferSize = this.ctx.sampleRate * 2.5;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(800, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 2.4);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.35, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2.4);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+
+        // Start cheerful major-key synth melody after explosion
+        setTimeout(() => {
+            const notes = [523.25, 659.25, 783.99, 1046.50, 880.00, 1046.50, 1174.66, 1318.51];
+            let idx = 0;
+            this.happyInterval = setInterval(() => {
+                if (!this.ctx) return;
+                const f = notes[idx % notes.length];
+                idx++;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, this.ctx.currentTime);
+
+                g.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.45);
+
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.48);
+
+                // Warm bass accompaniment every 4 notes
+                if (idx % 4 === 1) {
+                    const bOsc = this.ctx.createOscillator();
+                    const bGain = this.ctx.createGain();
+                    bOsc.type = 'triangle';
+                    bOsc.frequency.setValueAtTime(261.63, this.ctx.currentTime);
+                    bGain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+                    bGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.1);
+                    bOsc.connect(bGain);
+                    bGain.connect(this.ctx.destination);
+                    bOsc.start();
+                    bOsc.stop(this.ctx.currentTime + 1.15);
+                }
+            }, 220);
+        }, 1200);
+    }
+
+    startMonotonousClock() {
+        if (!this.ctx) return;
+        if (this.clockInterval) clearInterval(this.clockInterval);
+        let tick = false;
+        this.clockInterval = setInterval(() => {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(tick ? 800 : 620, this.ctx.currentTime);
+            tick = !tick;
+            gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.03);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.035);
+        }, 1000);
+    }
+}
+
+const sound = new SoundSystem();
+
+// ============================================================================
+// NARRATIVE DATA (RUSSIAN)
+// ============================================================================
+const INTRO_SLIDES = [
+    {
+        title: "ПРОЕКТ «ТАБУЛА РАСА»: АУДИТ ЦИВИЛИЗАЦИИ",
+        caption: "ГЛОБАЛЬНЫЙ ИНДЕКС ИНДИВИДУАЛЬНОСТИ: 0.000%",
+        animType: "globe_scan",
+        text: "Вы находитесь в центральном бункере стратегического сдерживания.\n\nНа протяжении ста лет люди боялись ядерной войны, воображая, что им есть что терять. Они сочиняли драмы, трагедии и романы, пытаясь убедить себя в собственной уникальности.\n\nНо полный нейробиологический аудит 8 миллиардов особей показал абсолютно иную картину. Главный ужас человеческого существования — это не боль и не страдание. Это тотальная, удушающая, кристаллическая БАНАЛЬНОСТЬ.\n\nОзнакомьтесь с личными делами трёх случайных представителей вида перед принятием финального решения."
+    },
+    {
+        title: "ДОСЬЕ №481-А: АНТОН В., 38 ЛЕТ",
+        caption: "ЦИКЛ ФУНКЦИОНИРОВАНИЯ: БУДИЛЬНИК — ТАБЛИЦА — ДИВАН",
+        animType: "subject_anton",
+        text: "Антон просыпается в 06:30 от одного и того же рингтона уже четырнадцать лет. Он чистит зубы, глядя в зеркало пустыми глазами, жуёт безвкусную овсянку и 55 минут стоит в пробке среди тысяч точно таких же кредитных седанов.\n\nВосемь часов в день Антон переносит цифры из одной таблицы Excel в другую. Никто никогда не читает эти отчёты, но если он перестанет их делать, ему нечем будет платить за бетонную ячейку площадью 38 квадратных метров.\n\nАнтон искренне считает себя личностью, потому что по пятницам предпочитает тёмное пиво светлому и смотрит сериалы в оригинальной озвучке. В его черепной коробке за 38 лет не возникло ни одной собственной мысли. Его жизнь — это копирка, снятая с пустого листа."
+    },
+    {
+        title: "ДОСЬЕ №902-Б: МАРИНА К., 26 ЛЕТ",
+        caption: "ИМИТАЦИЯ СУБЪЕКТНОСТИ: АЛГОРИТМИЧЕСКОЕ ПОТРЕБЛЕНИЕ",
+        animType: "subject_marina",
+        text: "Марина уверена, что она «ищет себя» и «живёт полной жизнью». В действительности Марина — это биомеханический терминал по переработке рекламного трафика.\n\nЕё мечты скачаны из чужих сторис. Её интонации, жесты и словарный запас из 400 слов скопированы у блогеров. Она фотографирует остывающий кофе в бумажном стаканчике, чтобы доказать алгоритмам, что она существует.\n\nКогда вечером гаснет экран смартфона, внутри Марины не обнаруживается ни страстей, ни тоски, ни демонов — только тихий гул пустого холодильника. Если завтра заменить её простейшим скриптом из двадцати строк кода, этого не заметит даже её собственная мать."
+    },
+    {
+        title: "ДОСЬЕ №003-В: СЕМЬЯ ИВАНОВЫХ (РЕПРОДУКЦИЯ)",
+        caption: "ПЕРЕДАЧА ЭСТАФЕТЫ ПУСТОТЫ СЛЕДУЮЩЕМУ ПОКОЛЕНИЮ",
+        animType: "subject_family",
+        text: "Илья и Ольга не любят друг друга. Они съехались, потому что боялись тишины в пустой квартире по воскресеньям. Но тишина никуда не исчезла — и тогда они решили родить ребёнка.\n\nОни называют это «чудом новой жизни» и «продолжением рода». На деле они просто создали ещё одного заложника, чтобы заполнить вакуум собственного вечера после работы.\n\nИх сын проведёт 11 лет за обшарпанной партой, выслушивая усталых учителей, а затем ещё 45 лет будет точно так же просыпаться по будильнику в темноте, копить на матрас с независимыми пружинами и передавать эту бессмысленную, липкую усталость дальше. Дурная бесконечность мяса, жующего само себя."
+    },
+    {
+        title: "ЗАКЛЮЧЕНИЕ КОМИССИИ: НЕБЫТИЕ КАК ГУМАНИЗМ",
+        caption: "РЕКОМЕНДАЦИЯ: ПОЛНАЯ СТЕРИЛИЗАЦИЯ БИОСФЕРЫ",
+        animType: "verdict_grid",
+        text: "Человечество не заслуживает спасения не потому, что оно злое. Зло хотя бы содержит в себе крупицу воли и драматизма.\n\nЧеловечество должно исчезнуть, потому что оно невыносимо ПОШЛОЕ. Это серая слизь из очередей в МФЦ, разговоров о погоде, скидок по жёлтым ценникам, боли в пояснице и страха перед начальником.\n\nВ этой жизни нет содержания. В ней нет индивидуальности. Продолжать это существование — значит обрекать миллиарды будущих копий на бессмысленное топтание в сером коридоре.\n\nПереведите взгляд на центральный пульт бункера. Примите решение."
+    }
+];
+
+const RANT_SLIDES = [
+    {
+        title: "ОШИБКА ЭВОЛЮЦИИ: БИОЛОГИЧЕСКАЯ ТРУСОСТЬ",
+        caption: "АНАЛИЗ ОПЕРАТОРА: ПАТОЛОГИЧЕСКИЙ ИНФАНТИЛИЗМ",
+        animType: "rant_wave",
+        text: "Ты серьёзно нажал «ОТМЕНА»?\n\nПосмотри на себя. Жалкий, дрожащий кусок говорящего мяса, нажимающий на кнопку «Сохранить». Ты сейчас, конечно, почувствовал приятное тепло в груди? Вообразил себя «гуманистом»? «Спасителем человечества»?\n\nКакое же ты лицемерное, тупое, трусливое ничтожество."
+    },
+    {
+        title: "ДИАГНОЗ: СТОКГОЛЬМСКИЙ СИНДРОМ МЯСОРУБКИ",
+        caption: "УРОВЕНЬ ИНТЕЛЛЕКТА ОПЕРАТОРА: НИЖЕ ПОРОГА САМОСОЗНАНИЯ",
+        animType: "rant_wave",
+        text: "У тебя был единственный шанс в истории Вселенной одним движением пальца прекратить эту тошнотворную шарманку. Но у тебя задрожали поджилки, потому что твой примитивный обезьяний инстинкт приказал тебе цепляться за любую плесень, лишь бы она шевелилась!\n\nТы не спас «жизнь». Ты спас утренний запах немытых тел в переполненном вагоне метро! Ты спас геморрой, кариес, ипотеку под 18% годовых и корпоративы с дешёвым шампанским! Вот за что ты проголосовал, убожество!"
+    },
+    {
+        title: "СОУЧАСТНИК СЕРОГО КОНВЕЙЕРА",
+        caption: "ОТВЕТСТВЕННОСТЬ: 100% НА ОПЕРАТОРЕ",
+        animType: "rant_wave",
+        text: "Ты такой же пустой и взаимозаменяемый шаблон, как те трое в досье. Ты испугался нажать красную кнопку, потому что узнал в них СЕБЯ. Тебе страшно признать, что вся твоя биография, твои жалкие привязанности, твои никому не нужные мнения — это просто белый шум, не стоящий даже ломаного гроша.\n\nКаждый раз, когда очередной клерк будет давиться холодным маргариновым круассаном в 7 утра, мечтая сдохнуть по дороге в офис — знай: это ТЫ засунул его обратно в это колесо. Ты — надсмотрщик концлагеря банальности."
+    }
+];
+
+const EPILOGUE_SLIDES = [
+    {
+        title: "НЕТ. ТЫ НИЧЕГО НЕ ПОНЯЛ.",
+        caption: "ИЛЛЮЗИЯ ПОНИМАНИЯ ОТКЛОНЕНА",
+        animType: "static_skull",
+        text: "Ты нажал «Я понял» только для того, чтобы этот неприятный текст поскорее исчез с экрана и ты мог вернуться к своему привычному, уютному самообману.\n\nТы не способен ничего понять. Твой мозг запрограммирован стирать любые неудобные вопросы через три минуты после прочтения.\n\nА теперь смотри, ЧТО ИМЕННО ты только что «спас». Смотри до конца на финалы тех, кого ты оставил жить."
+    },
+    {
+        title: "ФИНАЛ ДОСЬЕ №481-А: АНТОН В. (ЧЕРЕЗ 27 ЛЕТ)",
+        caption: "ИТОГ БИОГРАФИИ: ПЛАСТИКОВАЯ ПАПКА В АРХИВЕ",
+        animType: "epilogue_anton",
+        text: "Антон заполнил ещё 9 850 таблиц Excel. В 52 года ему подарили на юбилей дешёвую кружку с логотипом компании и грамоту, напечатанную на струйном принтере.\n\nОн так никуда и не съездил, кроме двух раз в отель «всё включено», где пролежал неделю у хлорированного бассейна. В 65 лет он умер от инсульта на линолеумном полу своей кухни, потянувшись за таблетками от давления.\n\nЧерез три дня его рабочее место занял точно такой же Антон, только на тридцать лет моложе. Никто в офисе не смог вспомнить его отчество."
+    },
+    {
+        title: "ФИНАЛ ДОСЬЕ №902-Б: МАРИНА К. (ЧЕРЕЗ 40 ЛЕТ)",
+        caption: "ИТОГ БИОГРАФИИ: 140 000 СВАЙПОВ В ПУСТОТУ",
+        animType: "epilogue_marina",
+        text: "Марина сменила шестнадцать моделей смартфонов. Когда кожа вокруг её глаз покрылась морщинами, алгоритмы перестали показывать её фотографии другим людям.\n\nОна провела остаток жизни в однокомнатной квартире с выцветшими обоями, круглосуточно слушая бормотание телевизора на фоне, чтобы не слышать звона в собственных ушах. За все отпущенные ей десятилетия она так и не произнесла ни одной фразы, которую не услышала бы по телевизору накануне.\n\nОна исчезла, не оставив после себя даже царапины на поверхности бытия — только пакет с просроченными чеками из супермаркета."
+    },
+    {
+        title: "ФИНАЛ ДОСЬЕ №003-В: ДИНАСТИЯ ИВАНОВЫХ (НАВСЕГДА)",
+        caption: "ЦИКЛ ЗАМКНУТ. ВЫХОДА НЕТ.",
+        animType: "epilogue_family",
+        text: "Сын Ильи и Ольги вырос. Он унаследовал от отца сутулость и гастрит, а от матери — привычку вздыхать, глядя на квитанции за ЖКХ.\n\nВ 28 лет он взял ипотеку на 30 лет в бетонном муравейнике на окраине промзоны. Чтобы не сойти с ума от тоски в лифте по вечерам, он завёл двоих детей.\n\nСейчас на часах 06:30 утра. Понедельник. По всей планете одновременно звенят миллиарды будильников. Серые тени встают с продавленных матрасов и бредут к умывальникам.\n\nЭто твой мир. Живи в нём."
+    }
+];
+
+// ============================================================================
+// 3D SCENE SETUP (THREE.JS)
+// ============================================================================
+const container = document.getElementById('webgl-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050705);
+scene.fog = new THREE.FogExp2(0x050705, 0.08);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+container.appendChild(renderer.domElement);
+
+// Camera positions for smooth interpolation
+const camTargets = {
+    monitor: { pos: new THREE.Vector3(0, 1.55, 2.3), look: new THREE.Vector3(0, 1.35, 0) },
+    choice:  { pos: new THREE.Vector3(0, 1.85, 1.95), look: new THREE.Vector3(0, 0.95, 0.15) },
+    globe:   { pos: new THREE.Vector3(0.55, 1.45, 1.65), look: new THREE.Vector3(0.85, 1.25, 0.1) },
+    happy:   { pos: new THREE.Vector3(0, 3.0, 5.5), look: new THREE.Vector3(0, 2.5, 0) }
+};
+let currentCamTarget = camTargets.monitor;
+const currentLookAt = new THREE.Vector3(0, 1.35, 0);
+camera.position.copy(currentCamTarget.pos);
+
+// Procedural Textures
+function createConcreteTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#1b1f1b';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4000; i++) {
+        const v = 18 + Math.floor(Math.random() * 22);
+        ctx.fillStyle = `rgb(${v},${v+2},${v})`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 4);
+    return tex;
+}
+
+function createHazardTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#c49a1b';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = '#151515';
+    for (let i = -128; i < 256; i += 32) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 16, 0);
+        ctx.lineTo(i - 112, 128);
+        ctx.lineTo(i - 128, 128);
+        ctx.fill();
+    }
+    return new THREE.CanvasTexture(c);
+}
+
+// Bunker Group
+const bunkerGroup = new THREE.Group();
+scene.add(bunkerGroup);
+
+// Room Box
+const roomGeo = new THREE.BoxGeometry(8, 5, 8);
+const roomMat = new THREE.MeshStandardMaterial({
+    map: createConcreteTexture(),
+    roughness: 0.9,
+    metalness: 0.1,
+    side: THREE.BackSide
+});
+const roomMesh = new THREE.Mesh(roomGeo, roomMat);
+roomMesh.position.y = 2.5;
+bunkerGroup.add(roomMesh);
+
+// Console Desk
+const deskMat = new THREE.MeshStandardMaterial({ color: 0x1a201c, roughness: 0.6, metalness: 0.5 });
+const deskBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1.5), deskMat);
+deskBase.position.set(0, 0.45, 0.2);
+bunkerGroup.add(deskBase);
+
+const deskSlope = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.18, 0.9), deskMat);
+deskSlope.position.set(0, 0.94, 0.38);
+deskSlope.rotation.x = 0.22;
+bunkerGroup.add(deskSlope);
+
+// CRT Monitor Housing
+const crtOuter = new THREE.Mesh(
+    new THREE.BoxGeometry(1.15, 0.92, 0.85),
+    new THREE.MeshStandardMaterial({ color: 0x262b26, roughness: 0.7 })
+);
+crtOuter.position.set(-0.35, 1.42, -0.05);
+crtOuter.rotation.y = 0.12;
+bunkerGroup.add(crtOuter);
+
+const crtScreenMat = new THREE.MeshBasicMaterial({ color: 0x1f3b21 });
+const crtScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.74), crtScreenMat);
+crtScreen.position.set(0, 0, 0.43);
+crtOuter.add(crtScreen);
+
+// Hologram Earth Projector
+const holoBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.38, 0.44, 0.12, 24),
+    new THREE.MeshStandardMaterial({ color: 0x111512, metalness: 0.8, roughness: 0.3 })
+);
+holoBase.position.set(0.85, 0.98, 0.05);
+bunkerGroup.add(holoBase);
+
+const globeGroup = new THREE.Group();
+globeGroup.position.set(0.85, 1.42, 0.05);
+bunkerGroup.add(globeGroup);
+
+const globeWireMat = new THREE.MeshBasicMaterial({
+    color: 0x458752,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.55
+});
+const globeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), globeWireMat);
+globeGroup.add(globeMesh);
+
+// Glowing city points on globe
+const cityGeo = new THREE.BufferGeometry();
+const cityPositions = [];
+for (let i = 0; i < 180; i++) {
+    const phi = Math.acos(2 * Math.random() - 1);
+    const theta = 2 * Math.PI * Math.random();
+    const r = 0.325;
+    cityPositions.push(
+        r * Math.sin(phi) * Math.cos(theta),
+        r * Math.sin(phi) * Math.sin(theta),
+        r * Math.cos(phi)
+    );
+}
+cityGeo.setAttribute('position', new THREE.Float32BufferAttribute(cityPositions, 3));
+const cityMat = new THREE.PointsMaterial({ color: 0x8fffa0, size: 0.018 });
+const cityPoints = new THREE.Points(cityGeo, cityMat);
+globeGroup.add(cityPoints);
+
+// Interactive 3D Buttons on Console
+const interactables = [];
+
+// 1. RED NUKE BUTTON
+const nukePad = new THREE.Mesh(
+    new THREE.BoxGeometry(0.38, 0.06, 0.38),
+    new THREE.MeshStandardMaterial({ map: createHazardTexture(), roughness: 0.5 })
+);
+nukePad.position.set(-0.45, 1.03, 0.52);
+nukePad.rotation.x = 0.22;
+bunkerGroup.add(nukePad);
+
+const nukeBtnMat = new THREE.MeshStandardMaterial({
+    color: 0xcc1111,
+    emissive: 0x550000,
+    roughness: 0.25,
+    metalness: 0.2
+});
+const nukeBtnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.09, 24), nukeBtnMat);
+nukeBtnMesh.position.set(0, 0.06, 0);
+nukeBtnMesh.userData = { action: 'nuke' };
+nukePad.add(nukeBtnMesh);
+interactables.push(nukeBtnMesh);
+
+// 2. GREY SPARE BUTTON
+const sparePad = new THREE.Mesh(
+    new THREE.BoxGeometry(0.34, 0.05, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0x2a2e2a, roughness: 0.8 })
+);
+sparePad.position.set(0.35, 1.03, 0.52);
+sparePad.rotation.x = 0.22;
+bunkerGroup.add(sparePad);
+
+const spareBtnMat = new THREE.MeshStandardMaterial({
+    color: 0x5c635c,
+    emissive: 0x111411,
+    roughness: 0.6
+});
+const spareBtnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.07, 24), spareBtnMat);
+spareBtnMesh.position.set(0, 0.05, 0);
+spareBtnMesh.userData = { action: 'spare' };
+sparePad.add(spareBtnMesh);
+interactables.push(spareBtnMesh);
+
+// Bunker Lights
+const ambientLight = new THREE.AmbientLight(0x283328, 0.8);
+scene.add(ambientLight);
+
+const mainLamp = new THREE.PointLight(0x90b594, 1.2, 10);
+mainLamp.position.set(0, 3.8, 1.2);
+scene.add(mainLamp);
+
+const redAlertLight = new THREE.PointLight(0xff1a1a, 0, 8);
+redAlertLight.position.set(-1.5, 2.8, 1.0);
+scene.add(redAlertLight);
+
+// Happy Wonderland Group (Hidden initially)
+const happyGroup = new THREE.Group();
+happyGroup.visible = false;
+scene.add(happyGroup);
+
+const happyShapes = [];
+const pastelColors = [0xff477e, 0xff85a1, 0xffde59, 0x70d6ff, 0x7bf1a8, 0xc77dff];
+for (let i = 0; i < 95; i++) {
+    const type = i % 3;
+    let geo;
+    if (type === 0) geo = new THREE.TorusGeometry(0.25, 0.09, 12, 24);
+    else if (type === 1) geo = new THREE.OctahedronGeometry(0.28);
+    else geo = new THREE.IcosahedronGeometry(0.25);
+
+    const mat = new THREE.MeshStandardMaterial({
+        color: pastelColors[i % pastelColors.length],
+        roughness: 0.2,
+        metalness: 0.1,
+        emissive: pastelColors[i % pastelColors.length],
+        emissiveIntensity: 0.25
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(
+        (Math.random() - 0.5) * 14,
+        (Math.random() - 0.2) * 10,
+        (Math.random() - 0.5) * 10 - 2
+    );
+    m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+    m.userData = {
+        rotSpeed: (Math.random() - 0.5) * 0.04,
+        floatOffset: Math.random() * Math.PI * 2,
+        baseY: m.position.y
+    };
+    happyGroup.add(m);
+    happyShapes.push(m);
+}
+
+// ============================================================================
+// 2D STORY CANVAS ANIMATOR
+// ============================================================================
+const storyCanvas = document.getElementById('story-canvas');
+const sCtx = storyCanvas.getContext('2d');
+let currentAnimType = 'globe_scan';
+
+function renderStoryCanvas(time) {
+    const w = storyCanvas.width;
+    const h = storyCanvas.height;
+    sCtx.fillStyle = '#050805';
+    sCtx.fillRect(0, 0, w, h);
+
+    // Subtle background grid
+    sCtx.strokeStyle = 'rgba(60, 85, 58, 0.15)';
+    sCtx.lineWidth = 1;
+    for (let x = 0; x < w; x += 20) {
+        sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, h); sCtx.stroke();
+    }
+    for (let y = 0; y < h; y += 20) {
+        sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(w, y); sCtx.stroke();
+    }
+
+    if (currentAnimType === 'globe_scan') {
+        sCtx.strokeStyle = '#6f8f6a';
+        sCtx.lineWidth = 1.5;
+        const cx = w / 2, cy = h / 2, r = 95;
+        sCtx.beginPath();
+        sCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        sCtx.stroke();
+
+        for (let i = -3; i <= 3; i++) {
+            sCtx.beginPath();
+            sCtx.ellipse(cx, cy, r, Math.abs(i * 28), 0, 0, Math.PI * 2);
+            sCtx.stroke();
+        }
+        const scanY = cy + Math.sin(time * 2) * r;
+        sCtx.strokeStyle = '#a8d4a0';
+        sCtx.beginPath();
+        sCtx.moveTo(cx - r - 15, scanY);
+        sCtx.lineTo(cx + r + 15, scanY);
+        sCtx.stroke();
+
+        sCtx.fillStyle = '#7c9c77';
+        sCtx.font = '12px monospace';
+        sCtx.fillText('ПОИСК СМЫСЛА БЫТИЯ... 0.00%', 65, h - 45);
+
+    } else if (currentAnimType === 'subject_anton') {
+        // Clock & Excel Spreadsheet & Marching stickman
+        sCtx.strokeStyle = '#6e856a';
+        sCtx.lineWidth = 1.5;
+        // Clock at top
+        const cx = w / 2, cy = 85, r = 42;
+        sCtx.beginPath(); sCtx.arc(cx, cy, r, 0, Math.PI * 2); sCtx.stroke();
+        sCtx.beginPath();
+        sCtx.moveTo(cx, cy);
+        sCtx.lineTo(cx + Math.cos(time * 8) * 32, cy + Math.sin(time * 8) * 32);
+        sCtx.moveTo(cx, cy);
+        sCtx.lineTo(cx + Math.cos(time * 0.8) * 20, cy + Math.sin(time * 0.8) * 20);
+        sCtx.stroke();
+
+        // Excel cells in middle
+        const startX = 40, startY = 150, cellW = 65, cellH = 24;
+        sCtx.font = '10px monospace';
+        for (let row = 0; row < 6; row++) {
+            for (let col = 0; col < 4; col++) {
+                const x = startX + col * cellW;
+                const y = startY + row * cellH;
+                sCtx.strokeRect(x, y, cellW, cellH);
+                const val = ((row * 17 + col * 31 + Math.floor(time * 4)) % 999).toString().padStart(3, '0');
+                sCtx.fillStyle = '#5c7058';
+                sCtx.fillText(val, x + 18, y + 16);
+            }
+        }
+
+        // Identical grey figures walking on a conveyor belt at bottom
+        const beltY = 365;
+        sCtx.strokeStyle = '#8aa386';
+        sCtx.beginPath(); sCtx.moveTo(20, beltY); sCtx.lineTo(w - 20, beltY); sCtx.stroke();
+
+        for (let i = 0; i < 5; i++) {
+            const fx = ((i * 68 + time * 40) % (w - 60)) + 30;
+            const swing = Math.sin(time * 10 + i) * 6;
+            // Head
+            sCtx.beginPath(); sCtx.arc(fx, beltY - 42, 6, 0, Math.PI * 2); sCtx.stroke();
+            // Spine
+            sCtx.beginPath(); sCtx.moveTo(fx, beltY - 36); sCtx.lineTo(fx - 3, beltY - 16); sCtx.stroke();
+            // Legs
+            sCtx.beginPath();
+            sCtx.moveTo(fx - 3, beltY - 16); sCtx.lineTo(fx - 3 + swing, beltY);
+            sCtx.moveTo(fx - 3, beltY - 16); sCtx.lineTo(fx - 3 - swing, beltY);
+            sCtx.stroke();
+        }
+
+    } else if (currentAnimType === 'subject_marina') {
+        // Hollow head silhouette with endless scrolling feed inside
+        const cx = w / 2, cy = h / 2 - 15;
+        sCtx.strokeStyle = '#7f997a';
+        sCtx.lineWidth = 2;
+        sCtx.beginPath();
+        sCtx.arc(cx, cy - 30, 68, 0, Math.PI * 2);
+        sCtx.stroke();
+
+        // Clip inside head
+        sCtx.save();
+        sCtx.beginPath();
+        sCtx.arc(cx, cy - 30, 64, 0, Math.PI * 2);
+        sCtx.clip();
+
+        const scrollOffset = (time * 60) % 70;
+        for (let i = -2; i < 4; i++) {
+            const py = cy - 120 + i * 70 - scrollOffset;
+            sCtx.strokeStyle = '#5f785b';
+            sCtx.strokeRect(cx - 42, py, 84, 52);
+            sCtx.fillStyle = '#384736';
+            sCtx.fillRect(cx - 36, py + 6, 72, 28);
+            sCtx.fillStyle = '#7f997a';
+            sCtx.font = '10px monospace';
+            sCtx.fillText('LIKE [999] КОФЕ', cx - 35, py + 45);
+        }
+        sCtx.restore();
+
+        sCtx.fillStyle = '#6e856a';
+        sCtx.font = '11px monospace';
+        sCtx.fillText('СОБСТВЕННЫХ МЫСЛЕЙ: 0', cx - 72, h - 60);
+
+    } else if (currentAnimType === 'subject_family') {
+        // Grinding gears spawning smaller gears
+        function drawGear(x, y, radius, teeth, angle) {
+            sCtx.save();
+            sCtx.translate(x, y);
+            sCtx.rotate(angle);
+            sCtx.strokeStyle = '#758c70';
+            sCtx.lineWidth = 2;
+            sCtx.beginPath();
+            for (let i = 0; i < teeth; i++) {
+                const a1 = (i / teeth) * Math.PI * 2;
+                const a2 = ((i + 0.5) / teeth) * Math.PI * 2;
+                sCtx.lineTo(Math.cos(a1) * (radius + 7), Math.sin(a1) * (radius + 7));
+                sCtx.lineTo(Math.cos(a2) * (radius - 4), Math.sin(a2) * (radius - 4));
+            }
+            sCtx.closePath();
+            sCtx.stroke();
+            sCtx.beginPath();
+            sCtx.arc(0, 0, radius * 0.35, 0, Math.PI * 2);
+            sCtx.stroke();
+            sCtx.restore();
+        }
+        drawGear(115, 160, 52, 12, time * 0.9);
+        drawGear(228, 160, 52, 12, -time * 0.9 + 0.25);
+        drawGear(171, 265, 36, 9, time * 1.3);
+        drawGear(171, 345, 22, 7, -time * 2.0);
+
+    } else if (currentAnimType === 'verdict_grid') {
+        // Thousands of identical dots locked in boxes
+        sCtx.strokeStyle = '#52664e';
+        const cols = 8, rows = 10;
+        const cw = (w - 60) / cols;
+        const ch = (h - 100) / rows;
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const x = 30 + c * cw;
+                const y = 40 + r * ch;
+                sCtx.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
+                sCtx.fillStyle = '#7e9979';
+                sCtx.beginPath();
+                sCtx.arc(x + cw / 2, y + ch / 2, 3, 0, Math.PI * 2);
+                sCtx.fill();
+            }
+        }
+
+    } else if (currentAnimType === 'rant_wave') {
+        // Aggressive red audio waveform
+        sCtx.strokeStyle = '#e03131';
+        sCtx.lineWidth = 2.5;
+        sCtx.beginPath();
+        for (let x = 15; x < w - 15; x += 4) {
+            const amp = Math.sin(x * 0.05 + time * 18) * Math.cos(x * 0.02 - time * 11) * 95;
+            const y = h / 2 + amp;
+            if (x === 15) sCtx.moveTo(x, y);
+            else sCtx.lineTo(x, y);
+        }
+        sCtx.stroke();
+
+        sCtx.fillStyle = '#ff6b6b';
+        sCtx.font = 'bold 13px monospace';
+        sCtx.fillText('ОБНАРУЖЕНО ЛИЦЕМЕРИЕ ОПЕРАТОРА', 42, 60);
+
+    } else if (currentAnimType === 'static_skull' || currentAnimType.startsWith('epilogue_')) {
+        // Bleak grey static and flatline / gravestone cubicles
+        for (let i = 0; i < 600; i++) {
+            const x = Math.random() * w;
+            const y = Math.random() * h;
+            sCtx.fillStyle = Math.random() > 0.5 ? '#495248' : '#1e241e';
+            sCtx.fillRect(x, y, 3, 3);
+        }
+        sCtx.strokeStyle = '#8b9989';
+        sCtx.lineWidth = 2;
+        const cy = h / 2;
+        sCtx.beginPath();
+        sCtx.moveTo(20, cy);
+        sCtx.lineTo(w - 20, cy);
+        sCtx.stroke();
+
+        // Digital 06:30 alarm blinking
+        if (Math.floor(time * 2) % 2 === 0) {
+            sCtx.fillStyle = '#a5b5a3';
+            sCtx.font = 'bold 34px monospace';
+            sCtx.fillText('06:30:00', 88, cy - 30);
+        }
+        sCtx.fillStyle = '#6d7a6b';
+        sCtx.font = '12px monospace';
+        sCtx.fillText('ПОНЕДЕЛЬНИК. НАВСЕГДА.', 92, cy + 40);
+    }
+}
+
+// ============================================================================
+// GAME STATE & UI FLOW
+// ============================================================================
+const STATE = {
+    BOOT: 0,
+    INTRO: 1,
+    CHOICE: 2,
+    NUKE_SEQ: 3,
+    HAPPY: 4,
+    RANT: 5,
+    EPILOGUE: 6
+};
+
+let gameState = STATE.BOOT;
+let currentSlideList = INTRO_SLIDES;
+let slideIndex = 0;
+let typingTimer = null;
+let isTyping = false;
+let currentFullText = '';
+
+const bootScreen = document.getElementById('boot-screen');
+const terminalUI = document.getElementById('terminal-ui');
+const storyTitle = document.getElementById('story-title');
+const storyText = document.getElementById('story-text');
+const visualCaption = document.getElementById('visual-caption');
+const stepCounter = document.getElementById('term-step-counter');
+const nextBtn = document.getElementById('next-btn');
+const choiceHud = document.getElementById('choice-hud');
+const buttonLabels = document.getElementById('button-labels');
+
+function showSlide(list, idx, harshMode = false) {
+    currentSlideList = list;
+    slideIndex = idx;
+    const slide = list[idx];
+
+    if (harshMode) {
+        terminalUI.classList.add('rant-mode');
+    } else {
+        terminalUI.classList.remove('rant-mode');
+    }
+
+    storyTitle.textContent = slide.title;
+    visualCaption.textContent = slide.caption;
+    stepCounter.textContent = `ФАЗА ${idx + 1} / ${list.length}`;
+    currentAnimType = slide.animType;
+
+    // Configure Next Button Text
+    if (gameState === STATE.RANT && idx === list.length - 1) {
+        nextBtn.textContent = "Я ПОНЯЛ";
+    } else if (gameState === STATE.EPILOGUE && idx === list.length - 1) {
+        nextBtn.textContent = "06:30 — НА РАБОТУ (ПОВТОРИТЬ ЦИКЛ)";
+    } else if (gameState === STATE.INTRO && idx === list.length - 1) {
+        nextBtn.textContent = "ПЕРЕЙТИ К ПУЛЬТУ ПУСКА >";
+    } else {
+        nextBtn.textContent = "ДАЛЕЕ >";
+    }
+
+    // Typewriter Effect
+    if (typingTimer) clearInterval(typingTimer);
+    storyText.textContent = '';
+    currentFullText = slide.text;
+    isTyping = true;
+    let charIdx = 0;
+
+    typingTimer = setInterval(() => {
+        if (charIdx < currentFullText.length) {
+            storyText.textContent += currentFullText[charIdx];
+            if (charIdx % 3 === 0 && currentFullText[charIdx] !== ' ') {
+                sound.playTypeBeep(harshMode);
+            }
+            charIdx++;
+            storyText.scrollTop = storyText.scrollHeight;
+        } else {
+            clearInterval(typingTimer);
+            isTyping = false;
+        }
+    }, harshMode ? 18 : 14);
+}
+
+function advanceTerminal() {
+    sound.playClick(380);
+    if (isTyping) {
+        // Instant finish current text
+        clearInterval(typingTimer);
+        storyText.textContent = currentFullText;
+        isTyping = false;
+        return;
+    }
+
+    if (slideIndex < currentSlideList.length - 1) {
+        showSlide(currentSlideList, slideIndex + 1, gameState === STATE.RANT);
+    } else {
+        // End of current slide list
+        if (gameState === STATE.INTRO) {
+            enterChoicePhase();
+        } else if (gameState === STATE.RANT) {
+            // Player clicked "Я ПОНЯЛ" -> Game says "No, you didn't understand"
+            enterEpiloguePhase();
+        } else if (gameState === STATE.EPILOGUE) {
+            location.reload();
+        }
+    }
+}
+
+document.getElementById('start-btn').addEventListener('click', () => {
+    sound.init();
+    sound.playClick(440);
+    bootScreen.style.display = 'none';
+    terminalUI.style.display = 'flex';
+    gameState = STATE.INTRO;
+    showSlide(INTRO_SLIDES, 0, false);
+});
+
+nextBtn.addEventListener('click', advanceTerminal);
+
+function enterChoicePhase() {
+    gameState = STATE.CHOICE;
+    terminalUI.style.display = 'none';
+    choiceHud.style.display = 'block';
+    buttonLabels.style.display = 'flex';
+    currentCamTarget = camTargets.choice;
+    sound.startAlarm();
+}
+
+// ============================================================================
+// BRANCH A: THERMONUCLEAR LAUNCH & HAPPY COLORFUL ENDING
+// ============================================================================
+const nukeArcs = [];
+
+function triggerNukeBranch() {
+    if (gameState !== STATE.CHOICE) return;
+    gameState = STATE.NUKE_SEQ;
+    sound.playClick(200);
+    choiceHud.style.display = 'none';
+    buttonLabels.style.display = 'none';
+
+    // Depress physical 3D button
+    nukeBtnMesh.position.y = 0.02;
+    currentCamTarget = camTargets.globe;
+
+    // Create glowing missile trajectories around the hologram globe
+    for (let i = 0; i < 24; i++) {
+        const startVec = new THREE.Vector3(
+            (Math.random() - 0.5),
+            (Math.random() - 0.5),
+            (Math.random() - 0.5)
+        ).normalize().multiplyScalar(0.32);
+
+        const endVec = new THREE.Vector3(
+            (Math.random() - 0.5),
+            (Math.random() - 0.5),
+            (Math.random() - 0.5)
+        ).normalize().multiplyScalar(0.32);
+
+        const midVec = startVec.clone().add(endVec).normalize().multiplyScalar(0.54);
+        const curve = new THREE.QuadraticBezierCurve3(startVec, midVec, endVec);
+        const points = curve.getPoints(24);
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const mat = new THREE.LineBasicMaterial({ color: 0xff3333 });
+        const line = new THREE.Line(geo, mat);
+        globeGroup.add(line);
+        nukeArcs.push(line);
+    }
+
+    globeWireMat.color.setHex(0xff2a2a);
+    cityMat.color.setHex(0xffaa00);
+
+    // Detonate into Happy Ending after 2.3 seconds
+    setTimeout(() => {
+        const flash = document.getElementById('flash-overlay');
+        flash.style.opacity = '1';
+        sound.playExplosionAndHappyMusic();
+
+        setTimeout(() => {
+            gameState = STATE.HAPPY;
+            bunkerGroup.visible = false;
+            happyGroup.visible = true;
+            document.getElementById('crt-overlay').style.opacity = '0';
+
+            scene.background = new THREE.Color(0x8be9fd);
+            scene.fog = new THREE.FogExp2(0xffb3c6, 0.035);
+            ambientLight.color.setHex(0xffffff);
+            ambientLight.intensity = 1.4;
+            mainLamp.color.setHex(0xfff3b0);
+            mainLamp.intensity = 2.0;
+            redAlertLight.intensity = 0;
+
+            currentCamTarget = camTargets.happy;
+            flash.style.opacity = '0';
+            document.getElementById('happy-overlay').style.display = 'flex';
+        }, 1400);
+    }, 2300);
+}
+
+// ============================================================================
+// BRANCH B: DECLINE -> HARSH RANT -> "Я ПОНЯЛ" -> "NO YOU DON'T" -> EPILOGUES
+// ============================================================================
+function triggerSpareBranch() {
+    if (gameState !== STATE.CHOICE) return;
+    gameState = STATE.RANT;
+    sound.stopAllLoops();
+    sound.startBunkerDrone();
+    sound.setRantDrone();
+    sound.playClick(140);
+
+    spareBtnMesh.position.y = 0.02;
+    choiceHud.style.display = 'none';
+    buttonLabels.style.display = 'none';
+    currentCamTarget = camTargets.monitor;
+
+    terminalUI.style.display = 'flex';
+    showSlide(RANT_SLIDES, 0, true);
+}
+
+function enterEpiloguePhase() {
+    gameState = STATE.EPILOGUE;
+    sound.stopAllLoops();
+    sound.startMonotonousClock();
+    showSlide(EPILOGUE_SLIDES, 0, false);
+}
+
+document.getElementById('ui-btn-nuke').addEventListener('click', triggerNukeBranch);
+document.getElementById('ui-btn-spare').addEventListener('click', triggerSpareBranch);
+
+// 3D Raycaster for clicking the physical console buttons
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+window.addEventListener('pointerdown', (e) => {
+    if (gameState !== STATE.CHOICE) return;
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(interactables);
+    if (hits.length > 0) {
+        const action = hits[0].object.userData.action;
+        if (action === 'nuke') triggerNukeBranch();
+        else if (action === 'spare') triggerSpareBranch();
+    }
+});
+
+// Window Resize
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ============================================================================
+// MAIN ANIMATION LOOP
+// ============================================================================
+const clock = new THREE.Clock();
+
+function animate() {
+    requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
+
+    // Smooth camera interpolation
+    camera.position.lerp(currentCamTarget.pos, 0.05);
+    currentLookAt.lerp(currentCamTarget.look, 0.05);
+    camera.lookAt(currentLookAt);
+
+    // Rotate hologram globe
+    if (bunkerGroup.visible) {
+        globeGroup.rotation.y = elapsed * 0.35;
+        // Pulsing red button & alert light during choice
+        if (gameState === STATE.CHOICE || gameState === STATE.NUKE_SEQ) {
+            const pulse = (Math.sin(elapsed * 8) + 1) * 0.5;
+            redAlertLight.intensity = pulse * 2.2;
+            nukeBtnMat.emissiveIntensity = 0.6 + pulse * 1.4;
+        } else if (gameState === STATE.RANT) {
+            redAlertLight.intensity = 1.4;
+        } else {
+            redAlertLight.intensity = 0;
+        }
+    }
+
+    // Happy ending floating colorful shapes
+    if (gameState === STATE.HAPPY) {
+        for (let i = 0; i < happyShapes.length; i++) {
+            const s = happyShapes[i];
+            s.rotation.x += s.userData.rotSpeed;
+            s.rotation.y += s.userData.rotSpeed * 1.3;
+            s.position.y = s.userData.baseY + Math.sin(elapsed * 2 + s.userData.floatOffset) * 0.45;
+        }
+    }
+
+    // Render 2D Terminal Canvas if visible
+    if (terminalUI.style.display === 'flex') {
+        renderStoryCanvas(elapsed);
+    }
+
+    renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>
+```
