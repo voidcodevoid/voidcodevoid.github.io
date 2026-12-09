@@ -1,0 +1,4465 @@
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b12">
+<title>AFTER HOURS</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --paper: #e7e5dc;
+  --muted: #a0aaba;
+  --gold: #dfbd85;
+  --line: rgba(213,225,244,.19);
+  --panel: rgba(10,14,22,.97);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #080b12;
+  color: var(--paper);
+  font-family: system-ui, sans-serif;
+}
+
+body { overscroll-behavior: none; }
+
+button, input, select { font: inherit; }
+button { color: inherit; cursor: pointer; }
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #8bc8dd;
+  outline-offset: 3px;
+}
+
+button:disabled { cursor: wait; opacity: .7; }
+[hidden] { display: none !important; }
+
+#world {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  pointer-events: auto;
+}
+
+.backdrop {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(4,7,13,.46),
+    rgba(4,7,13,.94)
+  );
+}
+
+.card {
+  width: min(690px,100%);
+  max-height: calc(100dvh - 36px);
+  padding: clamp(23px,4vw,40px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 25px 90px #0009;
+}
+
+.eyebrow {
+  margin: 0 0 13px;
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(48px,9vw,88px);
+  line-height: .93;
+  letter-spacing: -.07em;
+}
+
+h2 {
+  margin: 0 0 18px;
+  font-size: clamp(29px,5vw,46px);
+  line-height: 1.06;
+  letter-spacing: -.035em;
+}
+
+h3 { margin: 0 0 10px; font-size: 19px; }
+
+.description {
+  color: #bac1cc;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 21px;
+}
+
+.button {
+  min-height: 43px;
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #ffffff0b;
+  text-align: left;
+}
+
+.button:hover {
+  border-color: #dae5f57a;
+  background: #ffffff17;
+}
+
+.button.primary {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #14151a;
+  font-weight: 700;
+}
+
+.button.primary:hover { background: #f0d6a8; }
+
+.settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px 22px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.setting {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.setting.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setting input,
+.setting select { width: 100%; }
+
+.setting input { accent-color: var(--gold); }
+.setting input[type="checkbox"] { width: auto; }
+
+.setting select {
+  padding: 7px;
+  border: 1px solid var(--line);
+  background: #121a26;
+  color: var(--paper);
+}
+
+.controls {
+  margin: 18px 0 0;
+  color: #7d899a;
+  font-size: 11px;
+  line-height: 1.85;
+}
+
+#topbar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 22px;
+  background: linear-gradient(#000b,transparent);
+}
+
+#chapter {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+
+#hint {
+  max-width: 590px;
+  margin-top: 7px;
+  color: #aab4c2;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.small-button {
+  min-width: 43px;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  background: #080c13d6;
+  font-size: 10px;
+}
+
+#toast, #caption {
+  position: absolute;
+  left: 50%;
+  max-width: calc(100% - 35px);
+  transform: translateX(-50%);
+  padding: 12px 16px;
+  background: #060a11ef;
+  color: #c8ced7;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#toast {
+  top: 85px;
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+#caption {
+  bottom: 95px;
+  width: min(680px,calc(100% - 35px));
+  border-left: 2px solid var(--gold);
+}
+
+#choices {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  width: min(810px,calc(100% - 34px));
+  transform: translateX(-50%);
+  padding: 21px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  pointer-events: auto;
+}
+
+#choice-note {
+  margin: 0 0 17px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#choice-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+}
+
+.choice { display: grid; gap: 8px; }
+.choice strong { font-size: 14px; }
+
+.choice small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+#pause {
+  z-index: 30;
+  background: #04070cd9;
+}
+
+#ending {
+  z-index: 70;
+  overflow-y: auto;
+}
+
+#ending .card { margin: auto; }
+
+#ending-body p {
+  color: #c0c5ce;
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+#ending-footer {
+  margin-top: 21px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: #b6a685;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+#mobile {
+  position: absolute;
+  right: 13px;
+  bottom: 14px;
+  left: 13px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.touch-group {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.touch-button {
+  min-width: 43px;
+  height: 42px;
+  border: 1px solid var(--line);
+  background: #080d16e0;
+  color: #d1d9e2;
+  touch-action: none;
+}
+
+#stats {
+  position: absolute;
+  right: 20px;
+  bottom: 72px;
+  color: #bac3cf;
+  font-size: 11px;
+  text-align: right;
+}
+
+#fade {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: #020407;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#fatal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 25px;
+  background: #080c14;
+}
+
+#fatal pre {
+  max-width: 760px;
+  white-space: pre-wrap;
+  color: #e6d4b7;
+  font: 13px/1.8 monospace;
+}
+
+@media (pointer: fine) {
+  #mobile { display: none !important; }
+  #stats { bottom: 24px; }
+}
+
+@media (max-width: 620px) {
+  .screen { padding: 12px; }
+  .card { padding: 22px; }
+  #topbar { padding: 12px; }
+  #hint { max-width: 235px; font-size: 10px; }
+  #choices { bottom: 12px; padding: 15px; }
+  #choice-list { grid-template-columns: 1fr; }
+  #caption { bottom: 88px; }
+}
+</style>
+</head>
+
+<body>
+<canvas id="world" aria-label="Apartment and shooter game"></canvas>
+
+<div id="ui">
+  <section id="menu" class="screen backdrop">
+    <div class="card">
+      <p class="eyebrow">22:48 / shift finished</p>
+      <h1>AFTER<br>HOURS</h1>
+
+      <p class="description">
+        Sit at your computer. Finish the shooter level.
+        Two enemies. One quiet evening, until it isn't.
+      </p>
+
+      <div class="button-row">
+        <button id="start" class="button primary" type="button" disabled>
+          Loading renderer…
+        </button>
+      </div>
+
+      <div class="settings">
+        <label class="setting">
+          <span>Volume</span>
+          <input id="volume" type="range"
+                 min="0" max="1" step="0.01" value="0.5">
+        </label>
+
+        <label class="setting">
+          <span>Graphics</span>
+          <select id="quality">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+
+        <label class="setting check">
+          <input id="reduced" type="checkbox">
+          <span>Reduced camera motion</span>
+        </label>
+
+        <label class="setting check">
+          <input id="voice" type="checkbox">
+          <span>Browser narration</span>
+        </label>
+      </div>
+
+      <p class="controls">
+        Shooter: click targets on the monitor. WASD moves. R reloads.<br>
+        Space advances dialogue. 1 / 2 selects choices.<br>
+        Driving: A / D or arrow keys. Escape pauses. M mutes.
+      </p>
+    </div>
+  </section>
+
+  <div id="topbar" hidden>
+    <div>
+      <div id="chapter">AFTER HOURS</div>
+      <div id="hint"></div>
+    </div>
+    <div class="actions">
+      <button id="mute" class="small-button" type="button">SOUND</button>
+      <button id="pause-button" class="small-button" type="button">II</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" hidden></div>
+  <div id="caption" role="status" hidden></div>
+
+  <section id="choices" hidden>
+    <h3 id="choice-title"></h3>
+    <p id="choice-note"></p>
+    <div id="choice-list"></div>
+  </section>
+
+  <div id="mobile" hidden>
+    <div class="touch-group">
+      <button class="touch-button" data-key="KeyA" type="button">A</button>
+      <button class="touch-button" data-key="KeyW" type="button">W</button>
+      <button class="touch-button" data-key="KeyS" type="button">S</button>
+      <button class="touch-button" data-key="KeyD" type="button">D</button>
+    </div>
+    <div class="touch-group">
+      <button id="touch-reload" class="touch-button" type="button">R</button>
+    </div>
+  </div>
+
+  <div id="stats" hidden></div>
+
+  <section id="pause" class="screen" hidden>
+    <div class="card">
+      <p class="eyebrow">The room is still here</p>
+      <h2>Paused.</h2>
+      <div class="button-row">
+        <button id="resume" class="button primary" type="button">Resume</button>
+        <button id="restart" class="button" type="button">Restart</button>
+        <button id="quit" class="button" type="button">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="ending" class="screen" hidden>
+    <div class="card">
+      <p id="ending-number" class="eyebrow"></p>
+      <h2 id="ending-title"></h2>
+      <div id="ending-body"></div>
+      <div id="ending-footer"></div>
+      <div class="button-row">
+        <button id="again" class="button primary" type="button">Play again</button>
+        <button id="ending-quit" class="button" type="button">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="fade"></div>
+</div>
+
+<div id="fatal" hidden>
+  <pre id="fatal-text"></pre>
+</div>
+
+<script type="module">
+let THREE;
+
+const $ = (id) => document.getElementById(id);
+const W = 1024;
+const H = 576;
+const TAU = Math.PI * 2;
+
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+
+const damp = (a,b,rate,dt) =>
+  a + (b-a) * (1-Math.exp(-rate*dt));
+
+function smooth(a,b,x) {
+  const t = clamp((x-a)/(b-a),0,1);
+  return t*t*(3-2*t);
+}
+
+function seeded(seed) {
+  return () => {
+    seed += 0x6d2b79f5;
+    let t = Math.imul(seed ^ (seed >>> 15),seed | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7),t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function solid(color,extra={}) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: .65,
+    metalness: .12,
+    transparent: false,
+    opacity: 1,
+    depthWrite: true,
+    ...extra
+  });
+}
+
+function glow(color,extra={}) {
+  return new THREE.MeshBasicMaterial({
+    color,
+    toneMapped: false,
+    ...extra
+  });
+}
+
+function mesh(parent,geometry,material,at=[0,0,0]) {
+  const object = new THREE.Mesh(geometry,material);
+  object.position.set(...at);
+  parent.add(object);
+  return object;
+}
+
+function box(parent,size,at,material) {
+  const object = mesh(
+    parent,
+    new THREE.BoxGeometry(...size),
+    material,
+    at
+  );
+
+  object.castShadow = true;
+  object.receiveShadow = true;
+  return object;
+}
+
+function plane(parent,size,at,material) {
+  return mesh(
+    parent,
+    new THREE.PlaneGeometry(...size),
+    material,
+    at
+  );
+}
+
+function cylinder(parent,radius,height,at,material) {
+  const object = mesh(
+    parent,
+    new THREE.CylinderGeometry(radius,radius,height,12),
+    material,
+    at
+  );
+
+  object.castShadow = true;
+  return object;
+}
+
+function sphere(parent,radius,at,material) {
+  return mesh(
+    parent,
+    new THREE.SphereGeometry(radius,16,12),
+    material,
+    at
+  );
+}
+
+function texture(width,height,paint) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+
+  paint(canvas.getContext("2d"),width,height);
+
+  const result = new THREE.CanvasTexture(canvas);
+  result.colorSpace = THREE.SRGBColorSpace;
+  return result;
+}
+
+function sign(
+  parent,title,subtitle,size,at,ink="#b9c9d5"
+) {
+  const image = texture(1024,512,(c,w,h) => {
+    c.fillStyle = "#111c29";
+    c.fillRect(0,0,w,h);
+    c.strokeStyle = ink;
+    c.lineWidth = 3;
+    c.strokeRect(20,20,w-40,h-40);
+    c.fillStyle = ink;
+    c.textAlign = "center";
+    c.font = "bold 64px sans-serif";
+    c.fillText(title,w/2,230,940);
+    c.font = "25px sans-serif";
+    c.fillText(subtitle,w/2,390,940);
+  });
+
+  return plane(
+    parent,size,at,
+    glow(0xffffff,{map:image})
+  );
+}
+
+function wrapped(c,text,x,y,width,leading) {
+  let line = "";
+  let row = 0;
+
+  for (const word of text.split(/\s+/)) {
+    const next = line ? line+" "+word : word;
+
+    if (line && c.measureText(next).width > width) {
+      c.fillText(line,x,y+row*leading);
+      row++;
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+
+  if (line) c.fillText(line,x,y+row*leading);
+}
+
+/*
+ * Continuous collision between two moving rectangular cars.
+ * This catches collisions between frames and side swipes.
+ */
+function sweptCarHit(
+  px0,pz0,px1,pz1,
+  tx0,tz0,tx1,tz1,
+  halfX,halfZ
+) {
+  const start = [px0-tx0,pz0-tz0];
+
+  const delta = [
+    (px1-tx1)-start[0],
+    (pz1-tz1)-start[1]
+  ];
+
+  const limits = [halfX,halfZ];
+  let enter = 0;
+  let exit = 1;
+
+  for (let axis=0;axis<2;axis++) {
+    if (Math.abs(delta[axis]) < 1e-9) {
+      if (Math.abs(start[axis]) > limits[axis]) return false;
+      continue;
+    }
+
+    let near = (-limits[axis]-start[axis])/delta[axis];
+    let far = (limits[axis]-start[axis])/delta[axis];
+
+    if (near > far) [near,far] = [far,near];
+
+    enter = Math.max(enter,near);
+    exit = Math.min(exit,far);
+
+    if (enter > exit) return false;
+  }
+
+  return enter <= exit;
+}
+
+/* Sound */
+
+class Sound {
+  constructor(settings) {
+    this.settings = settings;
+    this.context = null;
+  }
+
+  start() {
+    if (this.context) {
+      this.context.resume();
+      return;
+    }
+
+    const Audio =
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+    if (!Audio) return;
+
+    try {
+      const c = this.context = new Audio();
+
+      this.master = c.createGain();
+      this.master.connect(c.destination);
+
+      this.rain = c.createGain();
+      this.rain.gain.value = .025;
+      this.rain.connect(this.master);
+
+      const buffer = c.createBuffer(
+        1,c.sampleRate*2,c.sampleRate
+      );
+
+      const values = buffer.getChannelData(0);
+
+      for (let i=0;i<values.length;i++) {
+        values[i] = Math.random()*2-1;
+      }
+
+      this.buffer = buffer;
+
+      const source = c.createBufferSource();
+      const filter = c.createBiquadFilter();
+
+      source.buffer = buffer;
+      source.loop = true;
+      filter.type = "highpass";
+      filter.frequency.value = 1000;
+
+      source.connect(filter);
+      filter.connect(this.rain);
+      source.start();
+
+      this.engine = c.createOscillator();
+      this.engine.type = "triangle";
+      this.engine.frequency.value = 48;
+
+      this.engineGain = c.createGain();
+      this.engineGain.gain.value = 0;
+
+      this.engine.connect(this.engineGain);
+      this.engineGain.connect(this.master);
+      this.engine.start();
+
+      this.setVolume();
+    } catch {
+      this.context = null;
+    }
+  }
+
+  setVolume() {
+    if (!this.context || !this.master) return;
+
+    this.master.gain.setTargetAtTime(
+      this.settings.muted ? 0 : this.settings.volume,
+      this.context.currentTime,
+      .04
+    );
+  }
+
+  tone(
+    from,to,duration,volume=.06,type="triangle"
+  ) {
+    if (!this.context) return;
+
+    const c = this.context;
+    const now = c.currentTime;
+    const oscillator = c.createOscillator();
+    const gain = c.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(from,now);
+    oscillator.frequency.exponentialRampToValueAtTime(
+      Math.max(1,to),now+duration
+    );
+
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(
+      volume,now+.008
+    );
+    gain.gain.exponentialRampToValueAtTime(
+      .0001,now+duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(this.master);
+    oscillator.start();
+    oscillator.stop(now+duration+.02);
+  }
+
+  noise(duration,volume=.12) {
+    if (!this.context || !this.buffer) return;
+
+    const c = this.context;
+    const now = c.currentTime;
+    const source = c.createBufferSource();
+    const gain = c.createGain();
+
+    source.buffer = this.buffer;
+    gain.gain.setValueAtTime(volume,now);
+    gain.gain.exponentialRampToValueAtTime(
+      .0001,now+duration
+    );
+
+    source.connect(gain);
+    gain.connect(this.master);
+    source.start();
+    source.stop(now+duration);
+  }
+
+  shot() {
+    this.noise(.12,.12);
+    this.tone(125,35,.17,.11,"sine");
+  }
+
+  hit() {
+    this.tone(850,1200,.06,.035,"sine");
+  }
+
+  arrival() {
+    this.noise(.7,.05);
+    this.tone(42,90,1.2,.08);
+  }
+
+  speak(text) {
+    this.stopVoice();
+
+    if (
+      !this.settings.voice ||
+      !("speechSynthesis" in window)
+    ) return;
+
+    const line = new SpeechSynthesisUtterance(text);
+    line.rate = .9;
+    line.pitch = .65;
+    line.volume = this.settings.muted
+      ? 0
+      : this.settings.volume;
+
+    speechSynthesis.speak(line);
+  }
+
+  stopVoice() {
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+    }
+  }
+
+  update(phase,paused) {
+    if (!this.context) return;
+
+    const scale = paused ? .15 : 1;
+    const now = this.context.currentTime;
+
+    this.rain.gain.setTargetAtTime(
+      phase === "ending" ? .005 : .025*scale,
+      now,.3
+    );
+
+    this.engineGain.gain.setTargetAtTime(
+      phase === "city" ? .05*scale : 0,
+      now,.3
+    );
+
+    this.engine.frequency.setTargetAtTime(
+      48+Math.sin(now)*4,
+      now,.1
+    );
+  }
+}
+
+/* Keyboard and touch movement */
+
+class Input {
+  constructor() {
+    this.keys = new Set();
+
+    window.addEventListener("keydown",event => {
+      if (
+        !["INPUT","SELECT","TEXTAREA"]
+          .includes(event.target.tagName)
+      ) {
+        this.keys.add(event.code);
+      }
+    });
+
+    window.addEventListener("keyup",event => {
+      this.keys.delete(event.code);
+    });
+
+    window.addEventListener("blur",() => this.clear());
+
+    for (
+      const button of
+      document.querySelectorAll("[data-key]")
+    ) {
+      const code = button.dataset.key;
+
+      button.addEventListener("pointerdown",event => {
+        event.preventDefault();
+        this.keys.add(code);
+        button.setPointerCapture(event.pointerId);
+      });
+
+      for (const event of [
+        "pointerup","pointercancel","lostpointercapture"
+      ]) {
+        button.addEventListener(
+          event,() => this.keys.delete(code)
+        );
+      }
+    }
+  }
+
+  down(...codes) {
+    return codes.some(code => this.keys.has(code));
+  }
+
+  clear() {
+    this.keys.clear();
+  }
+}
+
+/* Particles */
+
+class Sparks {
+  constructor(scene) {
+    this.count = 160;
+    this.cursor = 0;
+
+    this.data = new Float32Array(this.count*3);
+    this.data.fill(-999);
+
+    this.velocity = new Float32Array(this.count*3);
+    this.life = new Float32Array(this.count);
+
+    this.geometry = new THREE.BufferGeometry();
+
+    this.geometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(this.data,3)
+    );
+
+    this.points = new THREE.Points(
+      this.geometry,
+      new THREE.PointsMaterial({
+        color: 0xffc58b,
+        size: .055,
+        transparent: true,
+        opacity: .85,
+        depthWrite: false
+      })
+    );
+
+    this.points.frustumCulled = false;
+    scene.add(this.points);
+  }
+
+  burst(point,count=25) {
+    for (let n=0;n<count;n++) {
+      const i = this.cursor;
+      const j = i*3;
+
+      this.cursor = (i+1)%this.count;
+
+      this.data[j] = point.x;
+      this.data[j+1] = point.y;
+      this.data[j+2] = point.z;
+
+      this.velocity[j] = (Math.random()-.5)*2.5;
+      this.velocity[j+1] = Math.random()*2.4;
+      this.velocity[j+2] = (Math.random()-.5)*2.5;
+      this.life[i] = .3+Math.random()*.6;
+    }
+  }
+
+  reset() {
+    this.life.fill(0);
+    this.data.fill(-999);
+  }
+
+  update(dt) {
+    for (let i=0;i<this.count;i++) {
+      if (this.life[i] <= 0) continue;
+
+      const j = i*3;
+      this.life[i] -= dt;
+
+      if (this.life[i] <= 0) {
+        this.data[j+1] = -999;
+        continue;
+      }
+
+      for (let axis=0;axis<3;axis++) {
+        this.data[j+axis] += this.velocity[j+axis]*dt;
+      }
+
+      this.velocity[j+1] -= dt*2;
+    }
+
+    this.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+/* Models */
+
+function pistol() {
+  const group = new THREE.Group();
+
+  const steel = solid(0x55606c,{
+    metalness: .8,
+    roughness: .28
+  });
+
+  box(
+    group,[.14,.12,.48],
+    [0,.07,-.13],steel
+  );
+
+  box(
+    group,[.11,.25,.14],
+    [0,-.09,.02],solid(0x121a24)
+  );
+
+  box(
+    group,[.025,.03,.03],
+    [0,.15,-.3],steel
+  );
+
+  return group;
+}
+
+function demon() {
+  const group = new THREE.Group();
+  const skin = solid(0x613647);
+  const cloth = solid(0x16121c);
+
+  mesh(
+    group,
+    new THREE.ConeGeometry(.7,1.8,10),
+    cloth,[0,.95,0]
+  );
+
+  const chest = sphere(
+    group,.4,[0,1.8,0],skin
+  );
+
+  chest.scale.set(1.1,1.2,.7);
+
+  const head = sphere(
+    group,.34,[0,2.36,0],skin
+  );
+
+  head.scale.set(.9,1.2,.85);
+
+  for (const side of [-1,1]) {
+    box(
+      group,[.14,.045,.035],
+      [side*.135,2.4,.29],
+      glow(0xffdfba)
+    );
+
+    const horn = mesh(
+      group,
+      new THREE.ConeGeometry(.115,.72,9),
+      solid(0xa2957d),
+      [side*.25,2.91,-.03]
+    );
+
+    horn.rotation.z = -side*.35;
+
+    const arm = cylinder(
+      group,.085,1.12,
+      [side*.52,1.4,0],skin
+    );
+
+    arm.rotation.z = side*.1;
+
+    sphere(
+      group,.1,
+      [side*.58,.83,.05],skin
+    );
+  }
+
+  group.userData.mouth = box(
+    group,[.21,.025,.02],
+    [0,2.18,.3],
+    glow(0x09060b)
+  );
+
+  return group;
+}
+
+/* Shooter inside the monitor */
+
+class Shooter {
+  constructor(sound) {
+    this.sound = sound;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x0b1523);
+    this.scene.fog = new THREE.FogExp2(0x0b1523,.026);
+
+    this.camera = new THREE.PerspectiveCamera(
+      68,16/9,.04,80
+    );
+
+    this.scene.add(this.camera);
+
+    this.ray = new THREE.Raycaster();
+    this.aim = new THREE.Vector2();
+    this.pixel = {x:512,y:288};
+    this.solids = [];
+    this.bots = [];
+    this.shots = [];
+    this.sparks = new Sparks(this.scene);
+
+    const grid = texture(512,512,c => {
+      c.fillStyle = "#182534";
+      c.fillRect(0,0,512,512);
+      c.strokeStyle = "#3d5265";
+      c.lineWidth = 2;
+
+      for (let i=0;i<=8;i++) {
+        c.beginPath();
+        c.moveTo(i*64,0);
+        c.lineTo(i*64,512);
+        c.moveTo(0,i*64);
+        c.lineTo(512,i*64);
+        c.stroke();
+      }
+    });
+
+    grid.wrapS = grid.wrapT = THREE.RepeatWrapping;
+    grid.repeat.set(4,6);
+
+    const floor = plane(
+      this.scene,[18,28],[0,0,-3],
+      solid(0x9aaebe,{map:grid})
+    );
+
+    floor.rotation.x = -Math.PI/2;
+    floor.receiveShadow = true;
+
+    const wall = solid(0x2a394e);
+
+    for (const [size,at] of [
+      [[18,6,.5],[0,3,-17]],
+      [[.5,6,28],[-9,3,-3]],
+      [[.5,6,28],[9,3,-3]],
+      [[18,6,.5],[0,3,11]]
+    ]) {
+      this.solids.push(box(this.scene,size,at,wall));
+    }
+
+    for (const side of [-1,1]) {
+      for (let i=0;i<6;i++) {
+        box(
+          this.scene,[.4,4.8,.5],
+          [side*8.6,2.4,7-i*4.2],wall
+        );
+
+        box(
+          this.scene,[.05,2.8,.06],
+          [side*8.35,2.4,7-i*4.2],
+          glow(side<0 ? 0x70bdd6 : 0xb7718c)
+        );
+      }
+    }
+
+    sign(
+      this.scene,
+      "NIGHT SHIFT",
+      "SECURITY DRILL / SECTOR 04",
+      [6.8,2.8],[0,4,-16.7]
+    );
+
+    this.scene.add(
+      new THREE.HemisphereLight(
+        0xb3cce5,0x181521,1.1
+      )
+    );
+
+    const light = new THREE.SpotLight(
+      0xd7ebff,100,35,.7,.7,2
+    );
+
+    light.position.set(0,7,2);
+    light.target.position.set(0,0,-6);
+    light.castShadow = true;
+    light.shadow.mapSize.set(1024,1024);
+    light.shadow.bias = -.001;
+
+    this.scene.add(light,light.target);
+
+    this.redLight = new THREE.PointLight(
+      0xe87494,0,15,2
+    );
+
+    this.redLight.position.set(0,3,-4);
+    this.scene.add(this.redLight);
+
+    for (let i=0;i<2;i++) this.makeBot(i);
+
+    this.visitor = demon();
+    this.visitor.position.set(0,0,-5.8);
+    this.scene.add(this.visitor);
+
+    this.ring = mesh(
+      this.scene,
+      new THREE.TorusGeometry(1.6,.025,8,64),
+      glow(0xcf718e),
+      [0,.03,-5.8]
+    );
+
+    this.ring.rotation.x = -Math.PI/2;
+
+    this.gun = pistol();
+    this.gun.position.set(.3,-.29,-.6);
+    this.gun.scale.setScalar(.65);
+    this.camera.add(this.gun);
+
+    this.flash = mesh(
+      this.gun,
+      new THREE.OctahedronGeometry(.14),
+      glow(0xffd79b),
+      [0,.07,-.46]
+    );
+
+    for (let i=0;i<18;i++) {
+      const object = sphere(
+        this.scene,.075,[0,0,0],
+        glow(0xff6681)
+      );
+
+      this.shots.push({
+        object,
+        velocity: new THREE.Vector3(),
+        life: 0
+      });
+    }
+
+    this.shotCursor = 0;
+    this.reset();
+  }
+
+  makeBot(index) {
+    const root = new THREE.Group();
+    const armor = solid(index ? 0x775568 : 0x984e58);
+
+    const bot = {
+      root,
+      index,
+      parts: [],
+      hp: 68,
+      alive: true,
+      cooldown: 2+index*.8
+    };
+
+    box(
+
+      root, [.72, .82, .4], [0, 1.17, 0], armor
+    );
+
+    const head = box(
+      root, [.5, .44, .42], [0, 1.8, 0], armor
+    );
+
+    head.userData.headshot = true;
+
+    bot.eyeMaterial = glow(0xff6979);
+
+    box(
+      root, [.38, .06, .025],
+      [0, 1.82, .225], bot.eyeMaterial
+    );
+
+    const joints = solid(0x687887, {
+      metalness: .65
+    });
+
+    const dark = solid(0x182331);
+
+    for (const side of [-1, 1]) {
+      cylinder(
+        root, .1, .68,
+        [side * .23, .5, 0], joints
+      );
+
+      box(
+        root, [.23, .15, .35],
+        [side * .23, .12, .06], dark
+      );
+
+      box(
+        root, [.19, .65, .22],
+        [side * .47, 1.08, .04], dark
+      );
+    }
+
+    box(
+      root, [.2, .18, .55],
+      [.47, .96, .34], joints
+    );
+
+    root.traverse(object => {
+      if (!object.isMesh) return;
+
+      object.userData.bot = bot;
+      bot.parts.push(object);
+    });
+
+    bot.baseX = index ? 2.8 : -2.8;
+    bot.baseZ = index ? -8.9 : -5.7;
+    bot.deadTime = 0;
+
+    this.scene.add(root);
+    this.bots.push(bot);
+  }
+
+  reset() {
+    this.camera.position.set(0, 1.65, 6.2);
+    this.camera.rotation.set(0, 0, 0);
+
+    this.health = 100;
+    this.ammo = 12;
+    this.capacity = 12;
+    this.reloadTime = 0;
+    this.cooldown = 0;
+
+    this.kills = 0;
+    this.cleared = false;
+    this.failed = false;
+    this.clearTime = 0;
+
+    this.time = 0;
+    this.walkTime = 0;
+    this.flashTime = 0;
+    this.damageTime = 0;
+    this.hitTime = 0;
+
+    this.aim.set(0, 0);
+    this.pixel.x = W / 2;
+    this.pixel.y = H / 2;
+
+    this.gun.visible = true;
+    this.gun.position.set(.3, -.29, -.6);
+    this.gun.rotation.set(0, 0, 0);
+    this.flash.visible = false;
+
+    this.visitor.visible = false;
+    this.visitor.position.set(0, 0, -5.8);
+    this.visitor.scale.setScalar(1);
+    this.ring.visible = false;
+    this.redLight.intensity = 0;
+
+    for (const bot of this.bots) {
+      bot.hp = 68;
+      bot.alive = true;
+      bot.deadTime = 0;
+      bot.cooldown = 2 + bot.index * .8;
+
+      bot.root.visible = true;
+      bot.root.position.set(bot.baseX, 0, bot.baseZ);
+      bot.root.rotation.set(0, 0, 0);
+      bot.eyeMaterial.color.set(0xff6979);
+    }
+
+    this.clearShots();
+    this.sparks.reset();
+  }
+
+  clearShots() {
+    for (const shot of this.shots) {
+      shot.life = 0;
+      shot.object.visible = false;
+    }
+  }
+
+  setAim(u, v) {
+    this.aim.set(
+      clamp(u * 2 - 1, -1, 1),
+      clamp(v * 2 - 1, -1, 1)
+    );
+
+    this.pixel.x = clamp(u * W, 0, W);
+    this.pixel.y = clamp((1 - v) * H, 0, H);
+  }
+
+  reload() {
+    if (
+      this.failed ||
+      this.cleared ||
+      this.reloadTime > 0 ||
+      this.ammo === this.capacity
+    ) return;
+
+    this.reloadTime = .95;
+    this.sound.noise(.08, .025);
+    this.sound.tone(300, 210, .08, .025, "square");
+  }
+
+  fire() {
+    if (
+      this.failed ||
+      this.cleared ||
+      this.reloadTime > 0 ||
+      this.cooldown > 0
+    ) return;
+
+    this.cooldown = .18;
+
+    if (this.ammo <= 0) {
+      this.sound.tone(160, 85, .04, .025, "square");
+      return;
+    }
+
+    this.ammo--;
+    this.flashTime = .085;
+    this.sound.shot();
+
+    this.scene.updateMatrixWorld(true);
+    this.ray.far = Infinity;
+    this.ray.setFromCamera(this.aim, this.camera);
+
+    const targets = [...this.solids];
+
+    for (const bot of this.bots) {
+      if (bot.alive) targets.push(...bot.parts);
+    }
+
+    const hit = this.ray.intersectObjects(targets, false)[0];
+    if (!hit) return;
+
+    this.sparks.burst(hit.point, 12);
+
+    const bot = hit.object.userData.bot;
+    if (!bot || !bot.alive) return;
+
+    this.hitTime = .16;
+    this.sound.hit();
+
+    bot.hp -= hit.object.userData.headshot ? 68 : 34;
+
+    if (bot.hp > 0) return;
+
+    bot.alive = false;
+    bot.deadTime = 0;
+    this.kills++;
+
+    this.sparks.burst(
+      bot.root.position.clone().add(
+        new THREE.Vector3(0, 1.1, 0)
+      ),
+      35
+    );
+
+    this.sound.noise(.2, .06);
+    this.sound.tone(240, 30, .3, .055);
+
+    if (this.kills === 2) {
+      this.cleared = true;
+      this.clearTime = 0;
+      this.clearShots();
+    }
+  }
+
+  spawnShot(bot) {
+    const shot = this.shots[this.shotCursor];
+
+    this.shotCursor =
+      (this.shotCursor + 1) % this.shots.length;
+
+    shot.object.position.copy(bot.root.position);
+    shot.object.position.y += 1.3;
+
+    const target = this.camera.position.clone();
+    target.y -= .1;
+
+    shot.velocity.copy(target)
+      .sub(shot.object.position)
+      .normalize()
+      .multiplyScalar(8.5);
+
+    shot.life = 3.5;
+    shot.object.visible = true;
+
+    this.sound.tone(430, 120, .14, .018, "sawtooth");
+  }
+
+  updateShots(dt) {
+    const target = this.camera.position.clone();
+    target.y -= .1;
+
+    for (const shot of this.shots) {
+      if (shot.life <= 0) continue;
+
+      const before = shot.object.position.clone();
+
+      shot.life -= dt;
+      shot.object.position.addScaledVector(
+        shot.velocity, dt
+      );
+
+      const travel = shot.object.position.clone().sub(before);
+      const length = travel.length();
+
+      if (length > 0) {
+        this.ray.set(
+          before,
+          travel.clone().divideScalar(length)
+        );
+
+        this.ray.far = length;
+
+        const wall = this.ray.intersectObjects(
+          this.solids, false
+        )[0];
+
+        this.ray.far = Infinity;
+
+        if (wall) {
+          shot.life = 0;
+          shot.object.visible = false;
+          this.sparks.burst(wall.point, 5);
+          continue;
+        }
+
+        const fraction = clamp(
+          target.clone().sub(before).dot(travel) /
+            travel.lengthSq(),
+          0, 1
+        );
+
+        const closest = before.clone()
+          .addScaledVector(travel, fraction);
+
+        if (
+          closest.distanceToSquared(target) < .42 * .42 &&
+          !this.failed &&
+          !this.cleared
+        ) {
+          shot.life = 0;
+          this.health = Math.max(0, this.health - 12);
+          this.damageTime = .38;
+
+          this.sound.noise(.12, .07);
+          this.sound.tone(85, 35, .16, .05, "sine");
+
+          if (this.health === 0) {
+            this.failed = true;
+            this.clearShots();
+          }
+        }
+      }
+
+      if (shot.life <= 0) {
+        shot.object.visible = false;
+      }
+    }
+  }
+
+  beginArrival() {
+    this.clearShots();
+    this.visitor.visible = true;
+    this.visitor.scale.setScalar(.001);
+    this.ring.visible = true;
+  }
+
+  update(dt, input, phase, phaseTime, speaking, reduced) {
+    this.time += dt;
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.flashTime = Math.max(0, this.flashTime - dt);
+    this.damageTime = Math.max(0, this.damageTime - dt);
+    this.hitTime = Math.max(0, this.hitTime - dt);
+
+    if (this.reloadTime > 0) {
+      this.reloadTime -= dt;
+      if (this.reloadTime <= 0) this.ammo = this.capacity;
+    }
+
+    const active =
+      phase === "shooter" &&
+      !this.failed &&
+      !this.cleared;
+
+    if (active) {
+      const forward =
+        Number(input.down("KeyW", "ArrowUp")) -
+        Number(input.down("KeyS", "ArrowDown"));
+
+      const sideways =
+        Number(input.down("KeyD", "ArrowRight")) -
+        Number(input.down("KeyA", "ArrowLeft"));
+
+      const length = Math.hypot(forward, sideways);
+
+      if (length > 0) {
+        const speed = 3.8 * dt / length;
+
+        this.camera.position.x = clamp(
+          this.camera.position.x + sideways * speed,
+          -8.1, 8.1
+        );
+
+        this.camera.position.z = clamp(
+          this.camera.position.z - forward * speed,
+          -2.5, 8.8
+        );
+
+        this.walkTime += dt * 8;
+      }
+
+      this.camera.position.y = 1.65 + (
+        !reduced && length > 0
+          ? Math.sin(this.walkTime) * .023
+          : 0
+      );
+    }
+
+    for (const bot of this.bots) {
+      if (!bot.alive) {
+        bot.deadTime += dt;
+
+        bot.root.rotation.z = damp(
+          bot.root.rotation.z,
+          bot.index ? -1.2 : 1.2,
+          6, dt
+        );
+
+        bot.root.position.y = damp(
+          bot.root.position.y, -.55, 5, dt
+        );
+
+        if (bot.deadTime > .8) bot.root.visible = false;
+        continue;
+      }
+
+      if (!active) continue;
+
+      bot.root.position.x =
+        bot.baseX +
+        Math.sin(this.time * .65 + bot.index) * .7;
+
+      bot.root.position.z =
+        bot.baseZ +
+        Math.cos(this.time * .5 + bot.index) * .25;
+
+      bot.root.rotation.y = Math.atan2(
+        this.camera.position.x - bot.root.position.x,
+        this.camera.position.z - bot.root.position.z
+      );
+
+      bot.cooldown -= dt;
+
+      bot.eyeMaterial.color.set(
+        bot.cooldown < .3 ? 0xffe5a3 : 0xff6979
+      );
+
+      if (bot.cooldown <= 0) {
+        bot.cooldown = 1.8 + bot.index * .25;
+        this.spawnShot(bot);
+      }
+    }
+
+    if (active) this.updateShots(dt);
+
+    if (phase === "shooter" && this.cleared) {
+      this.clearTime += dt;
+    }
+
+    if (["arrival", "sermon", "offer"].includes(phase)) {
+      this.camera.position.lerp(
+        new THREE.Vector3(0, 1.65, 6.2),
+        1 - Math.exp(-dt * 2.5)
+      );
+
+      this.camera.rotation.set(0, 0, 0);
+
+      const size = phase === "arrival"
+        ? smooth(.35, 2.8, phaseTime)
+        : 1;
+
+      this.visitor.scale.setScalar(Math.max(.001, size));
+
+      this.redLight.intensity = damp(
+        this.redLight.intensity, 24, 2, dt
+      );
+
+      this.visitor.position.y = reduced
+        ? 0
+        : Math.sin(this.time * 1.3) * .035;
+
+      this.visitor.rotation.z = reduced
+        ? 0
+        : Math.sin(this.time * .6) * .015;
+
+      this.visitor.userData.mouth.scale.y = speaking
+        ? 1 + Math.abs(Math.sin(this.time * 15)) * 3
+        : 1;
+
+      this.ring.rotation.z += dt * .15;
+    }
+
+    this.gun.rotation.x = damp(
+      this.gun.rotation.x,
+      this.reloadTime > 0 ? -.6 : 0,
+      10, dt
+    );
+
+    this.gun.position.y = damp(
+      this.gun.position.y,
+      ["arrival", "sermon"].includes(phase) ? -.5 : -.29,
+      5, dt
+    );
+
+    this.gun.position.z = damp(
+      this.gun.position.z,
+      this.flashTime > 0 ? -.48 : -.6,
+      22, dt
+    );
+
+    this.flash.visible = this.flashTime > 0;
+    this.sparks.update(dt);
+  }
+}
+
+/* The apartment surrounding the monitor */
+
+class Apartment {
+  constructor(screenTexture) {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x080c14);
+
+    this.camera = new THREE.PerspectiveCamera(
+      46, 1, .03, 70
+    );
+
+    this.aspect = 1;
+    this.look = new THREE.Vector3(0, 1.78, -.4);
+    this.ray = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+    this.sparks = new Sparks(this.scene);
+    this.fans = [];
+
+    const dark = solid(0x111923);
+    const metal = solid(0x46515e, {
+      metalness: .7,
+      roughness: .4
+    });
+
+    const woodTexture = texture(1024, 512, c => {
+      const random = seeded(410);
+
+      c.fillStyle = "#503b2e";
+      c.fillRect(0, 0, 1024, 512);
+
+      for (let i = 0; i < 1300; i++) {
+        c.strokeStyle = i % 2
+          ? "rgba(0,0,0,.09)"
+          : "rgba(225,180,125,.05)";
+
+        const y = random() * 512;
+
+        c.beginPath();
+        c.moveTo(0, y);
+        c.bezierCurveTo(
+          300, y + random() * 10,
+          700, y - random() * 10,
+          1024, y
+        );
+        c.stroke();
+      }
+    });
+
+    box(
+      this.scene, [8.5, .15, 9],
+      [0, -.1, 0], solid(0x3d414b)
+    );
+
+    box(
+      this.scene, [8.5, 3.8, .15],
+      [0, 1.8, -2.8], solid(0x434b58)
+    );
+
+    for (const x of [-4.2, 4.2]) {
+      box(
+        this.scene, [.15, 3.8, 9],
+        [x, 1.8, 0], solid(0x333c4b)
+      );
+    }
+
+    box(
+      this.scene, [8.5, .12, 9],
+      [0, 3.7, 0], solid(0x242c37)
+    );
+
+    box(
+      this.scene, [8.3, .1, .08],
+      [0, .04, -2.67], dark
+    );
+
+    box(
+      this.scene, [3.55, .13, 1.6],
+      [0, .92, -.08],
+      solid(0xb9a797, {map: woodTexture})
+    );
+
+    for (const x of [-1.52, 1.52]) {
+      for (const z of [-.63, .47]) {
+        box(
+          this.scene, [.09, .87, .09],
+          [x, .44, z], metal
+        );
+      }
+    }
+
+    box(
+      this.scene, [1.7, .012, .65],
+      [.02, .992, .31], solid(0x182330)
+    );
+
+    box(
+      this.scene, [.45, .035, .3],
+      [0, 1.01, -.44], dark
+    );
+
+    box(
+      this.scene, [.12, .37, .1],
+      [0, 1.18, -.46], dark
+    );
+
+    box(
+      this.scene, [2.52, 1.5, .17],
+      [0, 1.81, -.46], dark
+    );
+
+    plane(
+      this.scene, [2.3, 1.29375],
+      [0, 1.82, -.369],
+      solid(0x02050a, {
+        metalness: .45,
+        roughness: .15
+      })
+    );
+
+    this.screenMaterial = glow(
+      0xffffff, {map: screenTexture}
+    );
+
+    this.screen = plane(
+      this.scene, [2.3, 1.29375],
+      [0, 1.82, -.361],
+      this.screenMaterial
+    );
+
+    const crackTexture = texture(W, H, c => {
+      const random = seeded(901);
+      const cx = W * .52;
+      const cy = H * .48;
+
+      for (let ray = 0; ray < 20; ray++) {
+        const angle = ray / 20 * TAU + random() * .12;
+
+        c.strokeStyle = ray % 3
+          ? "rgba(210,230,245,.5)"
+          : "rgba(200,232,255,.9)";
+
+        c.lineWidth = ray % 3 ? .8 : 2;
+        c.beginPath();
+        c.moveTo(cx, cy);
+
+        for (let step = 1; step < 14; step++) {
+          const distance = step * 42;
+
+          c.lineTo(
+            cx + Math.cos(angle) * distance + random() * 12,
+            cy + Math.sin(angle) * distance + random() * 12
+          );
+        }
+
+        c.stroke();
+      }
+    });
+
+    this.cracks = plane(
+      this.scene, [2.3, 1.29375],
+      [0, 1.82, -.353],
+      glow(0xffffff, {
+        map: crackTexture,
+        transparent: true,
+        depthWrite: false
+      })
+    );
+
+    this.led = sphere(
+      this.scene, .016,
+      [1.07, 1.1, -.36], glow(0x88cee4)
+    );
+
+    this.buildKeyboard(dark);
+
+    const ceramic = solid(0xa8a9a2, {
+      roughness: .3
+    });
+
+    cylinder(
+      this.scene, .11, .21,
+      [-1.22, 1.09, .19], ceramic
+    );
+
+    cylinder(
+      this.scene, .1, .005,
+      [-1.22, 1.198, .19], solid(0x1b100b)
+    );
+
+    const handle = mesh(
+      this.scene,
+      new THREE.TorusGeometry(.074, .017, 8, 20),
+      ceramic, [-1.35, 1.09, .19]
+    );
+
+    handle.rotation.y = Math.PI / 2;
+
+    const paper = solid(0xb8b1a1);
+
+    for (let i = 0; i < 5; i++) {
+      const sheet = box(
+        this.scene, [.43, .003, .29],
+        [1.22, 1.0 + i * .004, .32], paper
+      );
+
+      sheet.rotation.y = -.1 + i * .035;
+    }
+
+    const bill = sign(
+      this.scene,
+      "PAST DUE", "FINAL REMINDER",
+      [.33, .17], [1.22, 1.022, .32], "#b27870"
+    );
+
+    bill.rotation.x = -Math.PI / 2;
+
+    cylinder(
+      this.scene, .18, .04,
+      [-1.43, 1.01, -.49], metal
+    );
+
+    cylinder(
+      this.scene, .025, .62,
+      [-1.43, 1.33, -.49], metal
+    );
+
+    mesh(
+      this.scene,
+      new THREE.CylinderGeometry(.15, .26, .21, 16),
+      solid(0x3b4c4d),
+      [-1.43, 1.71, -.49]
+    );
+
+    cylinder(
+      this.scene, .22, .008,
+      [-1.43, 1.601, -.49], glow(0xffd09a)
+    );
+
+    const tower = new THREE.Group();
+    tower.position.set(2.1, .52, -.23);
+    this.scene.add(tower);
+
+    box(tower, [.64, 1.04, .81], [0, 0, 0], dark);
+    box(tower, [.52, .92, .014], [0, 0, .414], metal);
+
+    const fanMaterial = solid(0x29485b, {
+      emissive: 0x21465b,
+      emissiveIntensity: .4
+    });
+
+    for (const y of [-.24, .17]) {
+      const fan = new THREE.Group();
+      fan.position.set(0, y, .43);
+      tower.add(fan);
+
+      mesh(
+        fan,
+        new THREE.TorusGeometry(.17, .015, 8, 24),
+        fanMaterial
+      );
+
+      for (let i = 0; i < 5; i++) {
+        const blade = box(
+          fan, [.055, .19, .01],
+          [0, 0, 0], fanMaterial
+        );
+
+        blade.rotation.z = i / 5 * TAU;
+      }
+
+      this.fans.push(fan);
+    }
+
+    this.towerLed = sphere(
+      tower, .02, [.19, .43, .43],
+      glow(0x88cee4)
+    );
+
+    sign(
+      this.scene,
+      "YOUR FREE TIME",
+      "BROUGHT TO YOU BY TOMORROW",
+      [1.35, .76], [2.45, 2.12, -2.69],
+      "#aaa58f"
+    );
+
+    this.buildWindow(dark);
+
+    this.gift = pistol();
+    this.gift.position.set(.87, 1.06, .2);
+    this.gift.rotation.set(0, -.5, Math.PI / 2);
+    this.scene.add(this.gift);
+
+    this.scene.add(
+      new THREE.HemisphereLight(
+        0x829aba, 0x17141b, .52
+      )
+    );
+
+    this.monitorLight = new THREE.PointLight(
+      0x81c1e5, 7, 5, 2
+    );
+
+    this.monitorLight.position.set(0, 1.75, .04);
+    this.scene.add(this.monitorLight);
+
+    const deskLight = new THREE.PointLight(
+      0xffc48b, 5, 4, 2
+    );
+
+    deskLight.position.set(-1.43, 1.58, -.49);
+    deskLight.castShadow = true;
+    deskLight.shadow.mapSize.set(512, 512);
+    deskLight.shadow.bias = -.001;
+    this.scene.add(deskLight);
+
+    const moon = new THREE.DirectionalLight(0x6d92c2, .65);
+    moon.position.set(-4, 3, -1);
+    this.scene.add(moon);
+
+    this.failureLight = new THREE.PointLight(
+      0xc5e8ff, 0, 5
+    );
+
+    this.failureLight.position.set(0, 1.8, -.1);
+    this.scene.add(this.failureLight);
+
+    this.reset();
+  }
+
+  buildKeyboard(dark) {
+    const group = new THREE.Group();
+    group.position.set(-.17, 1.005, .31);
+    this.scene.add(group);
+
+    box(group, [1.16, .04, .4], [0, 0, 0], dark);
+
+    const keys = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(.063, .024, .058),
+      solid(0x4e5c70),
+      65
+    );
+
+    const dummy = new THREE.Object3D();
+    let index = 0;
+
+    for (let row = 0; row < 5; row++) {
+      for (let column = 0; column < 13; column++) {
+        dummy.position.set(
+          -.48 + column * .079,
+          .03,
+          -.14 + row * .07
+        );
+
+        dummy.updateMatrix();
+        keys.setMatrixAt(index++, dummy.matrix);
+      }
+    }
+
+    group.add(keys);
+
+    const mouse = sphere(
+      this.scene, .11,
+      [.74, 1.04, .31], solid(0x45546a)
+    );
+
+    mouse.scale.set(.74, .42, 1.05);
+  }
+
+  buildWindow(dark) {
+    const group = new THREE.Group();
+    group.position.set(-3.9, 2.05, -.7);
+    group.rotation.y = Math.PI / 2;
+    this.scene.add(group);
+
+    plane(
+      group, [2.2, 1.7], [0, 0, 0],
+      glow(0x11223b)
+    );
+
+    const random = seeded(238);
+
+    for (let i = 0; i < 40; i++) {
+      box(
+        group,
+        [.025 + random() * .08, .02 + random() * .05, .004],
+        [(random() - .5) * 2, (random() - .5) * 1.45, .01],
+        glow(i % 3 ? 0x476886 : 0x82785f)
+      );
+    }
+
+    for (const x of [-1.1, 0, 1.1]) {
+      box(
+        group, [.06, 1.78, .08],
+        [x, 0, .06], dark
+      );
+    }
+
+    for (const y of [-.86, .86]) {
+      box(
+        group, [2.28, .06, .08],
+        [0, y, .06], dark
+      );
+    }
+
+    this.drops = [];
+
+    for (let i = 0; i < 90; i++) {
+      this.drops.push({
+        x: (random() - .5) * 2.1,
+        y: (random() - .5) * 1.7,
+        speed: .3 + random() * .6,
+        length: .025 + random() * .07
+      });
+    }
+
+    this.rainGeometry = new THREE.BufferGeometry();
+
+    this.rainGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(
+        new Float32Array(this.drops.length * 6), 3
+      )
+    );
+
+    const rain = new THREE.LineSegments(
+      this.rainGeometry,
+      new THREE.LineBasicMaterial({
+        color: 0x8baccc,
+        transparent: true,
+        opacity: .3
+      })
+    );
+
+    rain.position.z = .025;
+    group.add(rain);
+  }
+
+  reset() {
+    this.mode = "play";
+    this.modeTime = 0;
+
+    this.screen.visible = true;
+    this.cracks.visible = false;
+    this.led.visible = true;
+    this.towerLed.visible = true;
+    this.gift.visible = false;
+    this.screenMaterial.color.set(0xffffff);
+    this.failureLight.intensity = 0;
+
+    this.look.set(0, 1.78, -.4);
+
+    this.camera.position.set(
+      0, 1.82, this.cameraDistance() - .36
+    );
+
+    this.camera.lookAt(this.look);
+    this.sparks.reset();
+  }
+
+  cameraDistance() {
+    const tangent = Math.tan(
+      THREE.MathUtils.degToRad(this.camera.fov / 2)
+    );
+
+    return Math.max(
+      2.9,
+      1.38 / (tangent * Math.max(.3, this.aspect))
+    );
+  }
+
+  resize(aspect) {
+    this.aspect = aspect;
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+  }
+
+  screenUV(clientX, clientY, canvas) {
+    if (!this.screen.visible) return null;
+
+    const bounds = canvas.getBoundingClientRect();
+
+    this.pointer.set(
+      (clientX - bounds.left) / bounds.width * 2 - 1,
+      -((clientY - bounds.top) / bounds.height) * 2 + 1
+    );
+
+    this.camera.updateMatrixWorld(true);
+    this.screen.updateWorldMatrix(true, false);
+    this.ray.setFromCamera(this.pointer, this.camera);
+
+    const hit = this.ray.intersectObject(this.screen, false)[0];
+    return hit ? hit.uv : null;
+  }
+
+  breakComputer() {
+    this.mode = "broken";
+    this.modeTime = 0;
+    this.cracks.visible = true;
+    this.led.visible = false;
+    this.towerLed.visible = false;
+
+    this.sparks.burst(
+      new THREE.Vector3(0, 1.78, -.3), 85
+    );
+  }
+
+  revealGift() {
+    this.mode = "gift";
+    this.modeTime = 0;
+    this.led.visible = false;
+    this.towerLed.visible = false;
+
+    this.gift.visible = true;
+    this.gift.scale.setScalar(.001);
+  }
+
+  update(dt, reduced) {
+    this.modeTime += dt;
+
+    let power = .97;
+
+    if (this.mode === "broken") {
+      const flicker = reduced
+        ? 1
+        : Math.sin(this.modeTime * 80) > .2 ? 1 : .06;
+
+      power = Math.exp(-this.modeTime * 4) * flicker;
+
+      this.failureLight.intensity = power * 22;
+
+      if (this.modeTime > .85) {
+        this.screen.visible = false;
+      }
+    }
+
+    if (this.mode === "gift") {
+      power = Math.exp(-this.modeTime * 4);
+
+      if (this.modeTime > 1.05) {
+        this.screen.visible = false;
+      }
+
+      this.gift.scale.setScalar(
+        Math.max(.001, smooth(.55, 2.1, this.modeTime) * 1.1)
+      );
+    }
+
+    this.screenMaterial.color.setScalar(power);
+    this.monitorLight.intensity = power * 7;
+
+    const portraitExtra = Math.max(
+      0, this.cameraDistance() - 2.9
+    );
+
+    const desk = this.mode === "gift";
+
+    const target = desk
+      ? new THREE.Vector3(.42, 1.95, 2.65 + portraitExtra)
+      : new THREE.Vector3(0, 1.82, 2.54 + portraitExtra);
+
+    const focus = desk
+      ? new THREE.Vector3(.22, 1.2, -.05)
+      : new THREE.Vector3(0, 1.78, -.4);
+
+    this.camera.position.lerp(
+      target, 1 - Math.exp(-dt * 2)
+    );
+
+    this.look.lerp(focus, 1 - Math.exp(-dt * 2));
+    this.camera.lookAt(this.look);
+
+    for (const fan of this.fans) {
+      fan.rotation.z += dt * (
+        this.mode === "play" ? 7 : .1
+      );
+    }
+
+    const values = this.rainGeometry.attributes.position.array;
+
+    for (let i = 0; i < this.drops.length; i++) {
+      const drop = this.drops[i];
+
+      drop.y -= drop.speed * dt;
+      if (drop.y < -.85) drop.y = .85;
+
+      const offset = i * 6;
+
+      values[offset] = drop.x;
+      values[offset + 1] = drop.y;
+      values[offset + 2] = 0;
+
+      values[offset + 3] = drop.x + drop.length * .08;
+      values[offset + 4] = drop.y + drop.length;
+      values[offset + 5] = 0;
+    }
+
+    this.rainGeometry.attributes.position.needsUpdate = true;
+    this.sparks.update(dt);
+  }
+}
+
+/* Dialogue */
+
+const DIALOGUE = [
+  {
+    title: "THE VISITOR / MATCH COMPLETE",
+    text: "Two machines down. A clean little victory. You spent the day taking orders, then came home to pay for a more flattering arrangement of orders. This time, at least, the targets acknowledge your presence."
+  },
+  {
+    title: "THE VISITOR / YOUR EVENING",
+    text: "Look around the other side of the glass. The cup. The envelopes. The chair that knows the shape of your exhaustion. Nothing quite terrible enough to interrupt the routine. Just an entire life postponed in manageable installments."
+  },
+  {
+    title: "THE VISITOR / COMPENSATION",
+    text: "Your exhaustion is real. The rent is real. But this machine sells compensation and calls it freedom. Work takes your hours; entertainment buys the fatigue left inside them. You are permitted to recover only in forms that prepare you to return."
+  },
+  {
+    title: "THE VISITOR / THE SPECTACLE",
+    text: "The spectacle does not merely show you pictures. It teaches you to meet your own life as an audience. Friendship becomes a notification. Adventure becomes a rectangle. Anger becomes a product category. You watch images of agency until watching resembles agency itself."
+  },
+  {
+    title: "THE VISITOR / PROGRESSION",
+    text: "Here, every injury has a number. Every task has an ending. Every obedience produces a reward. Outside, the same obedience produces another Monday. No wonder you prefer a world honest enough to put the grind in the interface."
+  },
+  {
+    title: "THE VISITOR / REBELLION FOR SALE",
+    text: "They even stocked a shelf for your refusal. A louder jacket. A darker subscription. A thousand imaginary windows you may smash without troubling a landlord. Your rebellion comes with regional pricing. Someone forecast next quarter’s revenue from your disgust."
+  },
+  {
+    title: "THE VISITOR / THE TEMPORARY LIFE",
+    text: "You keep waiting for the proper beginning. After the bills. After the fatigue. After you become the person who deserves the life you want. How many years may a temporary arrangement consume before you admit that somebody has made it your biography?"
+  },
+  {
+    title: "THE VISITOR / A TRANSACTION",
+    text: "Perhaps you would like to shoot me. A shape appears, the shape insults you, you erase the shape. But refuse to fire, and I will place a weapon on the other side of the screen. On your actual table. No score attached."
+  },
+  {
+    title: "THE VISITOR / TERMS",
+    text: "Shoot the image and keep the world you know. Or lower your hand and accept my gift. Those are the doors I am offering. Notice how neatly I have arranged the argument: first I describe a prison, then ask you to mistake my two doors for the whole world."
+  }
+];
+
+/* Interface rendered inside the monitor */
+
+class MonitorHUD {
+  constructor() {
+    this.canvas = document.createElement("canvas");
+    this.canvas.width = W;
+    this.canvas.height = H;
+    this.context = this.canvas.getContext("2d");
+
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.OrthographicCamera(
+      -1, 1, 1, -1, .1, 3
+    );
+
+    this.camera.position.z = 1;
+
+    plane(
+      this.scene, [2, 2], [0, 0, 0],
+      glow(0xffffff, {
+        map: this.texture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false
+      })
+    );
+
+    this.accumulator = 1;
+  }
+
+  panel(x, y, width, height, opacity = .9) {
+    const c = this.context;
+
+    c.fillStyle = `rgba(6,11,20,${opacity})`;
+    c.fillRect(x, y, width, height);
+    c.strokeStyle = "rgba(168,198,220,.25)";
+    c.lineWidth = 1;
+    c.strokeRect(x, y, width, height);
+  }
+
+  text(text, x, y, color = "#d3dce2", size = 18) {
+    const c = this.context;
+
+    c.fillStyle = color;
+    c.font = `${size}px monospace`;
+    c.textAlign = "left";
+    c.fillText(text, x, y);
+  }
+
+  center(text, y, color = "#d5e4e9", size = 26) {
+    const c = this.context;
+
+    c.fillStyle = color;
+    c.font = `bold ${size}px monospace`;
+    c.textAlign = "center";
+    c.fillText(text, W / 2, y);
+    c.textAlign = "left";
+  }
+
+  drawShooter(game) {
+    const c = this.context;
+    const fps = game.shooter;
+
+    if (game.phase === "title") {
+      this.panel(205, 160, 614, 175);
+
+      this.center("NIGHT SHIFT / SECTOR 04", 218, "#b4cbd7", 25);
+      this.center("TWO SECURITY UNITS ACTIVE", 267, "#ded4b9", 19);
+      this.center("READY", 307, "#92b6c5", 17);
+      return;
+    }
+
+    this.panel(20, 18, 255, 77, .8);
+    this.text("SECURITY DRILL / SECTOR 04", 34, 45, "#adc3d2", 15);
+    this.text(`UNITS  ${fps.kills} / 2`, 34, 74, "#e1d8bf", 19);
+
+    this.panel(20, 492, 210, 65, .83);
+
+    this.text(
+      `HEALTH  ${Math.ceil(fps.health)}`,
+      34, 522,
+      fps.health < 32 ? "#ff8290" : "#c5e0df",
+      20
+    );
+
+    c.fillStyle = "#293b4b";
+    c.fillRect(34, 535, 175, 5);
+
+    c.fillStyle = fps.health < 32 ? "#ed7383" : "#83b9b3";
+    c.fillRect(34, 535, 175 * fps.health / 100, 5);
+
+    this.panel(816, 492, 188, 65, .83);
+
+    this.text(
+      fps.reloadTime > 0
+        ? "RELOADING"
+        : `${fps.ammo} / ${fps.capacity}`,
+      834, 530, "#e5dcc4", 25
+    );
+
+    const x = fps.pixel.x;
+    const y = fps.pixel.y;
+
+    c.strokeStyle = fps.hitTime > 0 ? "#ffe1a4" : "#d5e8ed";
+    c.lineWidth = 2;
+    c.beginPath();
+
+    c.moveTo(x - 12, y);
+    c.lineTo(x - 5, y);
+    c.moveTo(x + 5, y);
+    c.lineTo(x + 12, y);
+
+    c.moveTo(x, y - 12);
+    c.lineTo(x, y - 5);
+    c.moveTo(x, y + 5);
+    c.lineTo(x, y + 12);
+
+    c.stroke();
+
+    if (fps.ammo === 0 && !fps.failed && !fps.cleared) {
+      this.center("R — RELOAD", 365, "#e7cba1", 21);
+    }
+
+    if (fps.damageTime > 0) {
+      const gradient = c.createRadialGradient(
+        W / 2, H / 2, 100,
+        W / 2, H / 2, 580
+      );
+
+      gradient.addColorStop(0, "rgba(130,10,30,0)");
+      gradient.addColorStop(
+        1, `rgba(190,20,48,${fps.damageTime * 1.5})`
+      );
+
+      c.fillStyle = gradient;
+      c.fillRect(0, 0, W, H);
+    }
+
+    if (fps.failed) {
+      this.panel(220, 183, 584, 190, .97);
+      this.center("CONNECTION TERMINATED", 251, "#f0a0a5", 29);
+      this.center("CLICK OR SPACE TO RETRY", 310, "#c2d0d9", 19);
+    }
+
+    if (fps.cleared) {
+      this.center("SECTOR CLEAR", 170, "#d6e8d9", 37);
+      this.center("WAITING FOR NEXT MATCH…", 210, "#a7bac7", 17);
+    }
+  }
+
+  drawDialogue(game) {
+    const c = this.context;
+    const page = DIALOGUE[game.dialogueIndex];
+
+    this.panel(24, 317, 976, 238, .96);
+    this.text(page.title, 46, 350, "#ef9ba6", 15);
+
+    c.fillStyle = "#d8dce1";
+    c.font = "21px sans-serif";
+
+    wrapped(
+      c,
+      page.text.slice(0, Math.floor(game.characters)),
+      47, 389, 925, 30
+    );
+
+    this.text(
+      "SPACE / CLICK — CONTINUE",
+      47, 532, "#91a0b1", 13
+    );
+
+    c.textAlign = "right";
+    c.fillText(
+      `${game.dialogueIndex + 1} / ${DIALOGUE.length}`,
+      976, 532
+    );
+    c.textAlign = "left";
+  }
+
+  drawOffer() {
+    this.panel(24, 335, 976, 83, .96);
+
+    this.center(
+      "REFUSE TO FIRE. I WILL PUT IT ON YOUR TABLE.",
+      371, "#e4c1c4", 21
+    );
+
+    this.center("THE VISITOR WAITS.", 401, "#a3b0bd", 15);
+
+    this.panel(24, 432, 477, 118, .97);
+    this.panel(523, 432, 477, 118, .97);
+
+    this.text("[1] SHOOT THE DEMON", 45, 477, "#f2afb4", 22);
+    this.text("Click here, or fire at the image.", 45, 514, "#a7b2bf", 15);
+
+    this.text("[2] REFUSE TO SHOOT", 544, 477, "#e0d3b5", 22);
+    this.text("Accept the bargain.", 544, 514, "#a7b2bf", 15);
+  }
+
+  update(dt, game) {
+    this.accumulator += dt;
+    if (this.accumulator < 1 / 30) return;
+
+    this.accumulator = 0;
+
+    const c = this.context;
+    c.clearRect(0, 0, W, H);
+
+    if (["title", "shooter"].includes(game.phase)) {
+      this.drawShooter(game);
+    }
+
+    if (game.phase === "arrival") {
+      if (
+        game.settings.reduced ||
+        Math.sin(game.phaseTime * 35) > 0
+      ) {
+        this.center(
+          "UNREGISTERED CONNECTION",
+          90, "#e5a1b2", 25
+        );
+      }
+
+      this.center(
+        "MATCHMAKING SERVICE UNAVAILABLE",
+        530, "#899bb1", 14
+      );
+    }
+
+    if (game.phase === "sermon") this.drawDialogue(game);
+    if (game.phase === "offer") this.drawOffer();
+
+    c.fillStyle = "rgba(0,0,0,.12)";
+
+    for (let y = 0; y < H; y += 4) {
+      c.fillRect(0, y, W, 1);
+    }
+
+    this.texture.needsUpdate = true;
+  }
+}
+
+/* Solid car models and collision dimensions */
+
+function makeCar(color, police = false) {
+  const group = new THREE.Group();
+
+  const paint = solid(color, {
+    roughness: .32,
+    metalness: .5
+  });
+
+  // The cabin uses opaque tinted panels.
+  const windows = solid(0x14283e, {
+    roughness: .22,
+    metalness: .35,
+    transparent: false,
+    opacity: 1,
+    depthWrite: true
+  });
+
+  const rubber = solid(0x090d14);
+  const trim = solid(0x273344);
+
+  box(group, [1.55, .46, 3.1], [0, .55, 0], paint);
+  box(group, [1.29, .52, 1.45], [0, 1.01, .08], windows);
+  box(group, [1.34, .08, 1.49], [0, 1.3, .08], paint);
+
+  for (const x of [-.65, .65]) {
+    box(group, [.065, .53, 1.49], [x, 1.01, .08], paint);
+    box(group, [.08, .53, .08], [x, 1.01, .05], paint);
+  }
+
+  for (const z of [-1.57, 1.57]) {
+    box(group, [1.45, .12, .07], [0, .4, z], trim);
+  }
+
+  for (const x of [-.8, .8]) {
+    for (const z of [-.98, .98]) {
+      const wheel = cylinder(
+        group, .3, .18, [x, .3, z], rubber
+      );
+
+      wheel.rotation.z = Math.PI / 2;
+    }
+  }
+
+  for (const x of [-.52, .52]) {
+    box(
+      group, [.28, .14, .025],
+      [x, .65, 1.563], glow(0xff4b48)
+    );
+
+    box(
+      group, [.28, .14, .025],
+      [x, .65, -1.563], glow(0xffe3af)
+    );
+  }
+
+  box(
+    group, [.35, .12, .02],
+    [0, .51, 1.575], solid(0xd2cfb5)
+  );
+
+  group.userData.halfWidth = .89;
+  group.userData.halfLength = 1.61;
+
+  if (police) {
+    group.userData.red = box(
+      group, [.4, .12, .26],
+      [-.24, 1.43, .08], glow(0xff3555)
+    );
+
+    group.userData.blue = box(
+      group, [.4, .12, .26],
+      [.24, 1.43, .08], glow(0x397cff)
+    );
+  }
+
+  return group;
+}
+
+function carExtents(car) {
+  const angle = car.rotation.y;
+  const cosine = Math.abs(Math.cos(angle));
+  const sine = Math.abs(Math.sin(angle));
+  const width = car.userData.halfWidth;
+  const length = car.userData.halfLength;
+
+  return {
+    x: width * cosine + length * sine,
+    z: length * cosine + width * sine
+  };
+}
+
+/* Crime route: collision ends the run immediately */
+
+class City {
+  constructor(sound, caption) {
+    this.sound = sound;
+    this.caption = caption;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x091323);
+    this.scene.fog = new THREE.FogExp2(0x0c1729, .019);
+
+    this.camera = new THREE.PerspectiveCamera(
+      58, 1, .1, 280
+    );
+
+    this.duration = 48;
+    this.lanes = [-4.1, 0, 4.1];
+    this.buildings = [];
+    this.lamps = [];
+    this.signs = [];
+    this.traffic = [];
+
+    this.buildRoad();
+    this.buildCity();
+    this.buildTraffic();
+    this.buildLighting();
+    this.reset();
+  }
+
+  buildRoad() {
+    const random = seeded(45);
+
+    this.roadTexture = texture(512, 1024, c => {
+      c.fillStyle = "#182330";
+      c.fillRect(0, 0, 512, 1024);
+
+      for (let i = 0; i < 12000; i++) {
+        c.fillStyle = i % 2
+          ? "rgba(160,180,210,.055)"
+          : "rgba(0,0,0,.11)";
+
+        c.fillRect(
+          random() * 512,
+          random() * 1024,
+          1, 2 + random() * 3
+        );
+      }
+
+      c.fillStyle = "#b2ac8e";
+
+      for (const x of [190, 322]) {
+        for (let y = 0; y < 1024; y += 170) {
+          c.fillRect(x, y + 25, 5, 85);
+        }
+      }
+
+      c.fillStyle = "#8492a3";
+      c.fillRect(30, 0, 4, 1024);
+      c.fillRect(478, 0, 4, 1024);
+    });
+
+    this.roadTexture.wrapS =
+      this.roadTexture.wrapT =
+      THREE.RepeatWrapping;
+
+    this.roadTexture.repeat.set(1, 12);
+
+    const road = plane(
+      this.scene, [16, 360], [0, 0, -130],
+      solid(0x8999a8, {
+        map: this.roadTexture,
+        roughness: .31,
+        metalness: .3
+      })
+    );
+
+    road.rotation.x = -Math.PI / 2;
+    road.receiveShadow = true;
+
+    for (const side of [-1, 1]) {
+      box(
+        this.scene, [5, .18, 360],
+        [side * 10.5, .04, -130],
+        solid(0x394657)
+      );
+
+      box(
+        this.scene, [.16, .25, 360],
+        [side * 8.1, .08, -130],
+        solid(0x7b8899)
+      );
+    }
+  }
+
+  buildCity() {
+    const random = seeded(113);
+    const materials = [];
+
+    for (let variant = 0; variant < 5; variant++) {
+      const image = texture(256, 512, c => {
+        const windows = seeded(700 + variant * 19);
+
+        c.fillStyle = "#182232";
+        c.fillRect(0, 0, 256, 512);
+
+        for (let row = 0; row < 12; row++) {
+          for (let column = 0; column < 5; column++) {
+            c.fillStyle = windows() > .4
+              ? ["#a38e66", "#7093aa", "#8b977e"][column % 3]
+              : "#243145";
+
+            c.fillRect(
+              column * 50 + 12,
+              row * 42 + 9,
+              26, 24
+            );
+          }
+        }
+      });
+
+      materials.push(solid(0x899aae, {
+        map: image,
+        emissiveMap: image,
+        emissive: 0x6a7c96,
+        emissiveIntensity: .45
+      }));
+    }
+
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 19; i++) {
+        const width = 6 + random() * 5;
+        const height = 9 + random() * 24;
+
+        const building = box(
+          this.scene,
+          [width, height, 11],
+          [
+            side * (13 + width * .35),
+            height / 2,
+            20 - i * 14
+          ],
+          materials[i % materials.length]
+        );
+
+        building.castShadow = false;
+
+        this.buildings.push({
+          object: building,
+          startZ: building.position.z
+        });
+      }
+
+      for (let i = 0; i < 13; i++) {
+        const group = new THREE.Group();
+        group.position.set(side * 8.5, 0, 14 - i * 20);
+        this.scene.add(group);
+
+        cylinder(
+          group, .055, 5.4,
+          [0, 2.7, 0], solid(0x39495a)
+        );
+
+        box(
+          group, [1.2, .06, .08],
+          [-side * .55, 5.4, 0],
+          solid(0x39495a)
+        );
+
+        box(
+          group, [.6, .06, .27],
+          [-side * 1.05, 5.34, 0],
+          glow(0xffd098)
+        );
+
+        this.lamps.push({
+          object: group,
+          startZ: group.position.z
+        });
+      }
+    }
+
+    const labels = [
+      "OWN TOMORROW",
+      "ALWAYS OPEN",
+      "A NEW YOU",
+      "REST LATER",
+      "NO VACANCY"
+    ];
+
+    for (let i = 0; i < labels.length; i++) {
+      const side = i % 2 ? 1 : -1;
+
+      const billboard = sign(
+        this.scene,
+        labels[i], "THE CITY NEVER STOPS",
+        [5.2, 2.4],
+        [side * 11.8, 5, -20 - i * 43],
+        i % 2 ? "#92b5d1" : "#d5a17d"
+      );
+
+      billboard.rotation.y = -side * .2;
+
+      this.signs.push({
+        object: billboard,
+        startZ: billboard.position.z
+      });
+    }
+  }
+
+  buildTraffic() {
+    for (let i = 0; i < 9; i++) {
+      const car = makeCar(
+        [0x795561, 0x53768a, 0x8c8263][i % 3]
+      );
+
+      this.scene.add(car);
+
+      this.traffic.push({
+        object: car,
+        startZ: -32 - i * 27,
+        startLane: i % 3,
+        lane: i % 3,
+        passed: false,
+        relative: .42 + (i % 3) * .045
+      });
+    }
+
+    this.player = makeCar(0x668696);
+    this.player.position.set(0, 0, 5);
+    this.scene.add(this.player);
+
+    this.police = makeCar(0x243345, true);
+    this.police.position.set(-2, 0, 12.5);
+    this.scene.add(this.police);
+
+    const headlights = new THREE.SpotLight(
+      0xc5e2f4, 95, 65, .35, .7, 2
+    );
+
+    headlights.position.set(0, .8, -1.5);
+    headlights.target.position.set(0, 0, -30);
+    this.player.add(headlights, headlights.target);
+  }
+
+  buildLighting() {
+    this.scene.add(
+      new THREE.HemisphereLight(
+        0xa5c2e1, 0x1a2030, 1.45
+      )
+    );
+
+    const moon = new THREE.DirectionalLight(
+      0xb1c9e6, 1.25
+    );
+
+    moon.position.set(-15, 24, 10);
+    this.scene.add(moon);
+
+    this.red = new THREE.PointLight(
+      0xff3459, 0, 30, 2
+    );
+
+    this.blue = new THREE.PointLight(
+      0x397dff, 0, 30, 2
+    );
+
+    this.scene.add(this.red, this.blue);
+  }
+
+  reset() {
+    this.random = seeded(941);
+    this.time = 0;
+    this.distance = 0;
+    this.speed = 30;
+    this.steering = 0;
+    this.passed = 0;
+    this.result = null;
+    this.captionIndex = 0;
+
+    this.player.position.set(0, 0, 5);
+    this.player.rotation.set(0, 0, 0);
+
+    this.police.position.set(-2, 0, 12.5);
+    this.camera.position.set(0, 5, 14);
+    this.camera.lookAt(0, 1.1, -14);
+
+    this.roadTexture.offset.y = 0;
+
+    for (const list of [
+      this.buildings, this.lamps, this.signs
+    ]) {
+      for (const item of list) {
+        item.object.position.z = item.startZ;
+      }
+    }
+
+    for (const item of this.traffic) {
+      item.lane = item.startLane;
+      item.passed = false;
+      item.object.position.set(
+        this.lanes[item.lane], 0, item.startZ
+      );
+      item.object.rotation.set(0, 0, 0);
+    }
+  }
+
+  resize(aspect) {
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+  }
+
+  recycle(list, travel, cycle) {
+    for (const item of list) {
+      item.object.position.z += travel;
+
+      if (item.object.position.z > 35) {
+        item.object.position.z -= cycle;
+      }
+    }
+  }
+
+  update(dt, input, reduced) {
+    if (this.result) return this.result;
+
+    dt = Math.min(dt, Math.max(0, this.duration - this.time));
+
+    const oldPlayerX = this.player.position.x;
+    const oldPlayerZ = this.player.position.z;
+    const oldExtents = carExtents(this.player);
+
+    this.time += dt;
+    this.speed = 30 + this.time * .125;
+
+    const direction =
+      Number(input.down("KeyD", "ArrowRight")) -
+      Number(input.down("KeyA", "ArrowLeft"));
+
+    this.steering = damp(
+      this.steering, direction, 10, dt
+    );
+
+    this.player.position.x = clamp(
+      this.player.position.x + this.steering * dt * 6.5,
+      -5.4, 5.4
+    );
+
+    this.player.rotation.y = -this.steering * .055;
+    this.player.rotation.z = reduced ? 0 : -this.steering * .035;
+
+    const playerExtents = carExtents(this.player);
+    const travel = this.speed * dt;
+
+    this.distance += travel;
+    this.roadTexture.offset.y -= travel / 30;
+
+    this.recycle(this.buildings, travel, 266);
+    this.recycle(this.lamps, travel, 260);
+    this.recycle(this.signs, travel, 245);
+
+    for (const item of this.traffic) {
+      const car = item.object;
+      const oldX = car.position.x;
+      const oldZ = car.position.z;
+
+      car.position.z += travel * item.relative;
+
+      const trafficExtents = carExtents(car);
+
+      const collided = sweptCarHit(
+        oldPlayerX, oldPlayerZ,
+        this.player.position.x, this.player.position.z,
+        oldX, oldZ,
+        car.position.x, car.position.z,
+        Math.max(oldExtents.x, playerExtents.x) + trafficExtents.x,
+        Math.max(oldExtents.z, playerExtents.z) + trafficExtents.z
+      );
+
+      if (collided) {
+        this.result = "crash";
+        this.sound.noise(.5, .2);
+        this.sound.tone(95, 24, .5, .1, "sine");
+        return this.result;
+      }
+
+      if (
+        !item.passed &&
+        car.position.z >
+          this.player.position.z +
+          playerExtents.z + trafficExtents.z
+      ) {
+        item.passed = true;
+        this.passed++;
+      }
+
+      // Recycling happens after collision detection so teleporting
+      // a car to the distance cannot create a false collision.
+      if (car.position.z > 31) {
+        item.lane = Math.floor(this.random() * this.lanes.length);
+        car.position.set(
+          this.lanes[item.lane],
+          0,
+          -220 - this.random() * 30
+        );
+        item.passed = false;
+      }
+    }
+
+    this.police.position.x = damp(
+      this.police.position.x,
+      this.player.position.x + Math.sin(this.time * .7),
+      1.2, dt
+    );
+
+    const flash = reduced || Math.sin(this.time * 10) > 0;
+
+    this.police.userData.red.visible = flash;
+    this.police.userData.blue.visible = reduced || !flash;
+
+    this.red.position.set(this.police.position.x - .5, 1.6, 12);
+    this.blue.position.set(this.police.position.x + .5, 1.6, 12);
+
+    this.red.intensity = flash ? 28 : 2;
+    this.blue.intensity = reduced || !flash ? 28 : 2;
+
+    this.camera.position.x = damp(
+      this.camera.position.x,
+      this.player.position.x * .42,
+      3, dt
+    );
+
+    this.camera.position.y = 5;
+    this.camera.lookAt(
+      this.player.position.x * .5, 1.1, -14
+    );
+
+    const captions = [
+      [0, "Night three. Two robberies. A stolen sedan. $2,460 on the passenger seat."],
+      [10, "At first, the danger had felt like a beginning. By the second night, he was waiting for that feeling to return."],
+      [21, "The cash has not made him satisfied. The fear has not made him free. He keeps driving."],
+      [33, "A police car stays behind him. Ahead, traffic fills the road."],
+      [43, "He has survived the traffic so far. The road is running out."]
+    ];
+
+    const next = captions[this.captionIndex];
+
+    if (next && this.time >= next[0]) {
+      this.caption(next[1], 6);
+      this.captionIndex++;
+    }
+
+    if (this.time >= this.duration) {
+      this.result = "survived";
+    }
+
+    return this.result;
+  }
+}
+
+/* Police aftermath after surviving the entire drive */
+
+function makePerson(color, armed = false, officer = false) {
+  const group = new THREE.Group();
+  const clothes = solid(color);
+  const skin = solid(0xa28c7b);
+  const dark = solid(0x17202b);
+
+  box(group, [.43, .68, .28], [0, 1.13, 0], clothes);
+  sphere(group, .19, [0, 1.71, 0], skin);
+
+  for (const side of [-1, 1]) {
+    box(
+      group, [.16, .75, .18],
+      [side * .13, .41, 0], dark
+    );
+
+    box(
+      group, [.18, .12, .3],
+      [side * .13, .08, .05], dark
+    );
+
+    const arm = cylinder(
+      group, .07, .6,
+      [side * .3, 1.05, 0], clothes
+    );
+
+    arm.rotation.z = side * .08;
+    sphere(group, .075, [side * .33, .75, 0], skin);
+  }
+
+  if (officer) {
+    cylinder(group, .21, .08, [0, 1.87, 0], dark);
+
+    box(
+      group, [.09, .11, .015],
+      [-.11, 1.27, .15], solid(0xd1b878)
+    );
+  }
+
+  if (armed) {
+    const weapon = pistol();
+    weapon.scale.setScalar(.6);
+    weapon.position.set(.34, .79, .03);
+
+    if (officer) {
+      weapon.rotation.y = Math.PI;
+      weapon.position.set(.27, 1.18, .22);
+    } else {
+      weapon.rotation.x = -1.15;
+    }
+
+    group.add(weapon);
+    group.userData.weapon = weapon;
+  }
+
+  return group;
+}
+
+class PoliceAftermath {
+  constructor(sound, caption) {
+    this.sound = sound;
+    this.caption = caption;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x080f1c);
+    this.scene.fog = new THREE.FogExp2(0x0c1727, .026);
+
+    this.camera = new THREE.PerspectiveCamera(
+      51, 1, .1, 120
+    );
+
+    const road = plane(
+      this.scene, [30, 90], [0, 0, -20],
+      solid(0x253443, {
+        roughness: .38,
+        metalness: .2
+      })
+    );
+
+    road.rotation.x = -Math.PI / 2;
+
+    for (const x of [-2.1, 2.1]) {
+      for (let i = 0; i < 9; i++) {
+        box(
+          this.scene, [.08, .006, 2],
+          [x, .007, 10 - i * 6],
+          solid(0xb4ad8d)
+        );
+      }
+    }
+
+    for (const side of [-1, 1]) {
+      box(
+        this.scene, [.25, .4, 90],
+        [side * 8.5, .2, -20],
+        solid(0x718193)
+      );
+
+      for (let i = 0; i < 7; i++) {
+        box(
+          this.scene,
+          [7, 10 + (i % 3) * 5, 8],
+          [
+            side * 15,
+            (10 + (i % 3) * 5) / 2,
+            5 - i * 12
+          ],
+          solid(0x26364a)
+        );
+      }
+    }
+
+    this.car = makeCar(0x668696);
+    this.car.position.set(0, 0, 1);
+    this.scene.add(this.car);
+
+    this.policeCars = [];
+
+    for (const side of [-1, 1]) {
+      const car = makeCar(0x243345, true);
+      car.position.set(side * 2.5, 0, -8);
+      car.rotation.y = side * .95;
+      this.scene.add(car);
+      this.policeCars.push(car);
+    }
+
+    this.protagonist = makePerson(0x66616a, true, false);
+    this.protagonist.position.set(-1.45, 0, 1.1);
+    this.scene.add(this.protagonist);
+
+    this.officers = [];
+
+    for (const x of [-2.8, 1.4]) {
+      const officer = makePerson(0x263e59, true, true);
+      officer.position.set(x, 0, -5.7);
+      this.scene.add(officer);
+      this.officers.push(officer);
+    }
+
+    this.flash = mesh(
+      this.officers[0].userData.weapon,
+      new THREE.OctahedronGeometry(.12),
+      glow(0xffd19a),
+      [0, .07, -.46]
+    );
+
+    this.scene.add(
+      new THREE.HemisphereLight(
+        0x9bb9db, 0x182130, 1.3
+      )
+    );
+
+    const overhead = new THREE.DirectionalLight(
+      0xb7cbe2, 1.2
+    );
+
+    overhead.position.set(-4, 10, 8);
+    this.scene.add(overhead);
+
+    this.red = new THREE.PointLight(
+      0xff355a, 35, 30, 2
+    );
+
+    this.blue = new THREE.PointLight(
+      0x357dff, 35, 30, 2
+    );
+
+    this.red.position.set(-2.5, 2, -7);
+    this.blue.position.set(2.5, 2, -7);
+
+    this.scene.add(this.red, this.blue);
+    this.reset();
+  }
+
+  reset() {
+    this.time = 0;
+    this.captionIndex = 0;
+    this.fired = false;
+    this.flash.visible = false;
+    this.protagonist.visible = false;
+
+    this.camera.position.set(7, 3.7, 10);
+    this.camera.lookAt(0, 1, -2.5);
+  }
+
+  resize(aspect) {
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+  }
+
+  update(dt, reduced) {
+    this.time += dt;
+
+    const beats = [
+      [0, "02:18. A police roadblock closes the route. He brakes and stops."],
+      [3.3, "The stolen cash is still on the seat. The same emptiness is still there. The crimes have not given him the life he wanted."],
+      [7.3, "He steps out holding the weapon. Officers order him to drop it."],
+      [11, "He keeps the weapon in his hand. An officer fires."]
+    ];
+
+    const next = beats[this.captionIndex];
+
+    if (next && this.time >= next[0]) {
+      this.caption(next[1], this.captionIndex === 1 ? 4 : 3.5);
+      this.captionIndex++;
+    }
+
+    this.protagonist.visible = this.time >= 7.3;
+
+    if (this.time >= 12 && !this.fired) {
+      this.fired = true;
+      this.sound.shot();
+    }
+
+    this.flash.visible =
+      this.fired && this.time < 12.09;
+
+    const flashing = reduced || Math.sin(this.time * 9) > 0;
+
+    for (const car of this.policeCars) {
+      car.userData.red.visible = flashing;
+      car.userData.blue.visible = reduced || !flashing;
+    }
+
+    this.red.intensity = flashing ? 35 : 3;
+    this.blue.intensity = reduced || !flashing ? 35 : 3;
+
+    return this.time >= 14;
+  }
+}
+
+/* Persistent settings */
+
+function loadSettings() {
+  const defaults = {
+    volume: .5,
+    quality: "medium",
+    reduced: window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches,
+    voice: false,
+    muted: false
+  };
+
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem("after-hours-settings-v3") || "null"
+    );
+
+    if (!saved || typeof saved !== "object") return defaults;
+
+    return {
+      volume: Number.isFinite(Number(saved.volume))
+        ? clamp(Number(saved.volume), 0, 1)
+        : defaults.volume,
+
+      quality: ["low", "medium", "high"].includes(saved.quality)
+        ? saved.quality
+        : defaults.quality,
+
+      reduced: typeof saved.reduced === "boolean"
+        ? saved.reduced
+        : defaults.reduced,
+
+      voice: saved.voice === true,
+      muted: saved.muted === true
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+/* Outer interface */
+
+class Interface {
+  constructor(game) {
+    this.game = game;
+    this.toastTime = 0;
+    this.captionTime = 0;
+
+    const click = (id, action) => {
+      $(id).addEventListener("click", event => {
+        event.currentTarget.blur();
+        action();
+      });
+    };
+
+    click("start", () => game.start());
+    click("again", () => game.start());
+    click("restart", () => game.start());
+    click("quit", () => game.menu());
+    click("ending-quit", () => game.menu());
+    click("resume", () => game.pause(false));
+    click("pause-button", () => game.pause());
+    click("mute", () => game.toggleMute());
+
+    click("touch-reload", () => {
+      if (game.phase === "shooter" && !game.paused) {
+        game.shooter.reload();
+      }
+    });
+
+    $("volume").addEventListener("input", event => {
+      game.settings.volume = Number(event.target.value);
+      game.sound.setVolume();
+      game.saveSettings();
+    });
+
+    $("quality").addEventListener("change", event => {
+      game.settings.quality = event.target.value;
+      game.applyQuality();
+      game.saveSettings();
+    });
+
+    $("reduced").addEventListener("change", event => {
+      game.settings.reduced = event.target.checked;
+      game.saveSettings();
+    });
+
+    $("voice").addEventListener("change", event => {
+      game.settings.voice = event.target.checked;
+
+      if (!game.settings.voice) game.sound.stopVoice();
+      game.saveSettings();
+    });
+
+    $("pause").style.zIndex = "80";
+    this.sync();
+  }
+
+  sync() {
+    const settings = this.game.settings;
+
+    $("volume").value = settings.volume;
+    $("quality").value = settings.quality;
+    $("reduced").checked = settings.reduced;
+    $("voice").checked = settings.voice;
+    $("mute").textContent = settings.muted ? "MUTED" : "SOUND";
+  }
+
+  show(id, visible = true) {
+    $(id).hidden = !visible;
+  }
+
+  clear() {
+    for (const id of [
+      "choices", "caption", "toast", "pause",
+      "ending", "mobile", "stats"
+    ]) {
+      this.show(id, false);
+    }
+
+    this.toastTime = 0;
+    this.captionTime = 0;
+  }
+
+  phase(phase) {
+    this.show("menu", phase === "title");
+
+    this.show(
+      "topbar",
+      phase !== "title" && phase !== "ending"
+    );
+
+    this.show(
+      "mobile",
+      phase === "shooter" || phase === "city"
+    );
+
+    this.show("stats", phase === "city");
+    this.show("touch-reload", phase === "shooter");
+
+    const hints = {
+      shooter: "Click targets on the monitor. WASD moves. R reloads.",
+      arrival: "The next match is not loading.",
+      sermon: "Space or click the monitor to continue.",
+      offer: "Click a choice on the monitor, or press 1 / 2.",
+      broken: "The apartment becomes quiet.",
+      gift: "The bargain crosses the glass.",
+      desk: "The monitor is off. Two labels remain.",
+      quiet: "",
+      city: "A / D or arrow keys: steer. Survive the drive.",
+      aftermath: "02:18 / Police roadblock"
+    };
+
+    $("hint").textContent = hints[phase] || "";
+
+    $("chapter").textContent = ["city", "aftermath"].includes(phase)
+      ? "AFTER HOURS / A BETTER GAME"
+      : "AFTER HOURS / THE APARTMENT";
+  }
+
+  toast(text, seconds = 3) {
+    $("toast").textContent = text;
+    this.toastTime = seconds;
+    this.show("toast");
+  }
+
+  caption(text, seconds = 6) {
+    $("caption").textContent = text;
+    this.captionTime = seconds;
+    this.show("caption");
+  }
+
+  choice(key, title, detail, action) {
+    const button = document.createElement("button");
+    const heading = document.createElement("strong");
+    const description = document.createElement("small");
+
+    button.type = "button";
+    button.className = "button choice";
+
+    heading.textContent = `[${key}] ${title}`;
+    description.textContent = detail;
+
+    button.append(heading, description);
+
+    button.addEventListener("click", () => {
+      button.blur();
+      action();
+    });
+
+    $("choice-list").append(button);
+  }
+
+  desk() {
+    $("choice-title").textContent =
+      "The monitor is off. The table is not empty.";
+
+    $("choice-note").textContent =
+      "From the dead speakers, two words: Your turn.";
+
+    $("choice-list").replaceChildren();
+
+    this.choice(
+      "1", "Stop the game",
+      "End the story at the desk.",
+      () => this.game.chooseQuiet()
+    );
+
+    this.choice(
+      "2", "Start a better game",
+      "Take the bargain into the city.",
+      () => this.game.chooseCity()
+    );
+
+    this.show("choices");
+  }
+
+  ending(data) {
+    this.clear();
+
+    $("ending-number").textContent = data.number;
+    $("ending-title").textContent = data.title;
+    $("ending-body").replaceChildren();
+
+    for (const text of data.paragraphs) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = text;
+      $("ending-body").append(paragraph);
+    }
+
+    $("ending-footer").textContent = data.footer;
+    this.show("ending");
+  }
+
+  update(dt) {
+    if (this.toastTime > 0) {
+      this.toastTime -= dt;
+      if (this.toastTime <= 0) this.show("toast", false);
+    }
+
+    if (this.captionTime > 0) {
+      this.captionTime -= dt;
+      if (this.captionTime <= 0) this.show("caption", false);
+    }
+  }
+}
+
+/* Main application */
+
+class Game {
+  constructor() {
+    this.canvas = $("world");
+    this.settings = loadSettings();
+    this.phase = "title";
+    this.phaseTime = 0;
+    this.paused = false;
+    this.running = true;
+
+    this.dialogueIndex = 0;
+    this.characters = 0;
+    this.lastFrame = performance.now();
+
+    this.pointer = {
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2,
+      active: false
+    };
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: true,
+      powerPreference: "high-performance"
+    });
+
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    this.target = new THREE.WebGLRenderTarget(
+      W, H, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        depthBuffer: true,
+        stencilBuffer: false
+      }
+    );
+
+    this.target.texture.colorSpace = THREE.SRGBColorSpace;
+    this.target.texture.generateMipmaps = false;
+
+    this.input = new Input();
+    this.sound = new Sound(this.settings);
+    this.shooter = new Shooter(this.sound);
+    this.hud = new MonitorHUD();
+    this.room = new Apartment(this.target.texture);
+
+    this.city = new City(
+      this.sound,
+      (text, seconds) => this.ui.caption(text, seconds)
+    );
+
+    this.aftermath = new PoliceAftermath(
+      this.sound,
+      (text, seconds) => this.ui.caption(text, seconds)
+    );
+
+    this.ui = new Interface(this);
+
+    this.bindEvents();
+    this.applyQuality();
+
+    this.room.reset();
+    this.ui.phase("title");
+    this.hud.update(1, this);
+
+    this.frame = this.frame.bind(this);
+    requestAnimationFrame(this.frame);
+  }
+
+  bindEvents() {
+    window.addEventListener("resize", () => this.resize());
+    window.addEventListener("keydown", event => this.onKey(event));
+
+    window.addEventListener("blur", () => {
+      this.input.clear();
+
+      if (!["title", "ending"].includes(this.phase)) {
+        this.pause(true);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (
+        document.hidden &&
+        !["title", "ending"].includes(this.phase)
+      ) {
+        this.pause(true);
+      }
+    });
+
+    this.canvas.addEventListener("pointermove", event => {
+      this.pointer.x = event.clientX;
+      this.pointer.y = event.clientY;
+      this.pointer.active = true;
+    });
+
+    this.canvas.addEventListener("pointerup", event => {
+      if (event.button !== 0 || this.paused) return;
+
+      this.pointer.x = event.clientX;
+      this.pointer.y = event.clientY;
+      this.pointer.active = true;
+
+      if (
+        !["shooter", "sermon", "offer"].includes(this.phase)
+      ) return;
+
+      const uv = this.room.screenUV(
+        event.clientX, event.clientY, this.canvas
+      );
+
+      if (!uv) return;
+
+      if (this.phase === "shooter") {
+        if (this.shooter.failed) {
+          this.shooter.reset();
+        } else {
+          this.shooter.setAim(uv.x, uv.y);
+          this.shooter.fire();
+        }
+
+        this.hud.accumulator = 1;
+        return;
+      }
+
+      if (this.phase === "sermon") {
+        this.advanceDialogue();
+        return;
+      }
+
+      const x = uv.x * W;
+      const y = (1 - uv.y) * H;
+
+      if (x >= 523 && x <= 1000 && y >= 432 && y <= 550) {
+        this.chooseRefusal();
+      } else {
+        this.chooseShot();
+      }
+    });
+
+    this.canvas.addEventListener("webglcontextlost", event => {
+      event.preventDefault();
+      this.fatal(
+        "The graphics context was lost.\nReload the page to restart."
+      );
+    });
+  }
+
+  onKey(event) {
+    if (
+      ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)
+    ) return;
+
+    if (
+      !["title", "ending"].includes(this.phase) &&
+      (
+        event.code === "Space" ||
+        event.code.startsWith("Arrow")
+      )
+    ) {
+      event.preventDefault();
+    }
+
+    if (event.repeat) return;
+
+    if (event.code === "KeyM") {
+      this.toggleMute();
+      return;
+    }
+
+    if (event.code === "Escape") {
+      event.preventDefault();
+      this.pause();
+      return;
+    }
+
+    if (
+      this.paused ||
+      ["title", "ending"].includes(this.phase)
+    ) return;
+
+    const first = ["Digit1", "Numpad1"].includes(event.code);
+    const second = ["Digit2", "Numpad2"].includes(event.code);
+
+    if (this.phase === "shooter") {
+      if (event.code === "KeyR") this.shooter.reload();
+
+      if (event.code === "Space") {
+        if (this.shooter.failed) this.shooter.reset();
+        else this.shooter.fire();
+
+        this.hud.accumulator = 1;
+      }
+
+      return;
+    }
+
+    if (
+      this.phase === "sermon" &&
+      ["Space", "Enter"].includes(event.code)
+    ) {
+      this.advanceDialogue();
+      return;
+    }
+
+    if (this.phase === "offer") {
+      if (first) this.chooseShot();
+      if (second) this.chooseRefusal();
+      return;
+    }
+
+    if (this.phase === "desk") {
+      if (first) this.chooseQuiet();
+      if (second) this.chooseCity();
+    }
+  }
+
+  saveSettings() {
+    try {
+      localStorage.setItem(
+        "after-hours-settings-v3",
+        JSON.stringify(this.settings)
+      );
+    } catch {
+      // Settings continue to work during this session.
+    }
+  }
+
+  applyQuality() {
+    const quality = this.settings.quality;
+
+    const ratio = quality === "low"
+      ? 1
+      : quality === "high" ? 2 : 1.5;
+
+    this.renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, ratio)
+    );
+
+    this.renderer.shadowMap.enabled = quality !== "low";
+
+    const width = quality === "low"
+      ? 768
+      : quality === "high" ? 1536 : 1024;
+
+    this.target.setSize(
+      width, Math.round(width * 9 / 16)
+    );
+
+    this.resize();
+  }
+
+  resize() {
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    const aspect = width / height;
+
+    this.renderer.setSize(width, height, false);
+    this.room.resize(aspect);
+    this.city.resize(aspect);
+    this.aftermath.resize(aspect);
+  }
+
+  toggleMute() {
+    this.settings.muted = !this.settings.muted;
+    this.sound.setVolume();
+
+    if (this.settings.muted) this.sound.stopVoice();
+
+    this.ui.sync();
+    this.saveSettings();
+  }
+
+  setPhase(phase) {
+    this.phase = phase;
+    this.phaseTime = 0;
+    this.input.clear();
+    this.hud.accumulator = 1;
+    this.ui.phase(phase);
+  }
+
+  start() {
+    this.sound.start();
+    this.sound.stopVoice();
+
+    if ("speechSynthesis" in window) {
+      speechSynthesis.resume();
+    }
+
+    this.paused = false;
+    this.dialogueIndex = 0;
+    this.characters = 0;
+    this.pointer.active = false;
+
+    this.shooter.reset();
+    this.room.reset();
+    this.city.reset();
+    this.aftermath.reset();
+
+    this.ui.clear();
+    $("fade").style.opacity = "0";
+
+    this.setPhase("shooter");
+
+    this.ui.toast(
+      "Two security units are active. Shoot them on the monitor.",
+      4
+    );
+  }
+
+  menu() {
+    this.sound.stopVoice();
+    this.paused = false;
+    this.pointer.active = false;
+
+    this.shooter.reset();
+    this.room.reset();
+    this.ui.clear();
+
+    $("fade").style.opacity = "0";
+    this.setPhase("title");
+  }
+
+  pause(force) {
+    if (["title", "ending"].includes(this.phase)) return;
+
+    const next = typeof force === "boolean"
+      ? force
+      : !this.paused;
+
+    if (next === this.paused) return;
+
+    this.paused = next;
+    this.input.clear();
+    this.ui.show("pause", next);
+
+    if ("speechSynthesis" in window) {
+      if (next) speechSynthesis.pause();
+      else speechSynthesis.resume();
+    }
+  }
+
+  isSpeaking() {
+    return (
+      this.phase === "sermon" &&
+      this.characters < DIALOGUE[this.dialogueIndex].text.length
+    );
+  }
+
+  beginDialogue(index = 0) {
+    this.dialogueIndex = index;
+    this.characters = 0;
+    this.sound.speak(DIALOGUE[index].text);
+    this.hud.accumulator = 1;
+  }
+
+  advanceDialogue() {
+    if (this.phase !== "sermon" || this.paused) return;
+
+    const page = DIALOGUE[this.dialogueIndex];
+
+    if (this.characters < page.text.length) {
+      this.characters = page.text.length;
+      this.hud.accumulator = 1;
+      return;
+    }
+
+    if (this.dialogueIndex < DIALOGUE.length - 1) {
+      this.beginDialogue(this.dialogueIndex + 1);
+    } else {
+      this.sound.stopVoice();
+      this.setPhase("offer");
+    }
+  }
+
+  chooseShot() {
+    if (this.phase !== "offer" || this.paused) return;
+
+    this.sound.stopVoice();
+    this.sound.shot();
+    this.sound.noise(.65, .13);
+    this.sound.tone(700, 28, .6, .06, "sawtooth");
+
+    this.room.breakComputer();
+    this.setPhase("broken");
+
+    this.ui.caption(
+      "The visitor does not flinch. The computer does.",
+      3
+    );
+  }
+
+  chooseRefusal() {
+    if (this.phase !== "offer" || this.paused) return;
+
+    this.sound.stopVoice();
+    this.sound.tone(480, 28, .8, .07, "sine");
+
+    this.shooter.gun.visible = false;
+    this.room.revealGift();
+    this.setPhase("gift");
+
+    this.ui.caption(
+      "The monitor goes dark. Something is waiting on the table.",
+      3.2
+    );
+  }
+
+  chooseQuiet() {
+    if (this.phase !== "desk" || this.paused) return;
+
+    this.ui.show("choices", false);
+    this.setPhase("quiet");
+  }
+
+  chooseCity() {
+    if (this.phase !== "desk" || this.paused) return;
+
+    this.city.reset();
+    this.ui.clear();
+    $("fade").style.opacity = "0";
+
+    this.sound.arrival();
+    this.setPhase("city");
+  }
+
+  beginAftermath() {
+    this.ui.show("caption", false);
+    this.ui.show("toast", false);
+
+    this.aftermath.reset();
+    this.setPhase("aftermath");
+  }
+
+  endingData(key) {
+    if (key === "broken") {
+      return {
+        number: "ENDING I / WARRANTY EXPIRED",
+        title: "Tomorrow still starts at seven.",
+        paragraphs: [
+          "The screen folds into a white line. The tower clicks. The apartment is left with rain and the reflection of a person who has work in the morning.",
+          "The rent has not changed. The exhaustion has not changed. The distance between him and other people has not changed.",
+          "There is now a repair bill beside the other envelopes. For several evenings he reaches for the power button before remembering that another small refuge is gone."
+        ],
+        footer: "The shot changed the machine. The rest of his life is still waiting."
+      };
+    }
+
+    if (key === "quiet") {
+      return {
+        number: "ENDING II / THE EMPTY ROOM",
+        title: "The alarm keeps ringing.",
+        paragraphs: [
+          "The monitor stays black. Rain moves down the window.",
+          "The protagonist takes the weapon. The scene cuts away. By morning, he is dead by suicide.",
+          "The cup stays on the desk. A message arrives on the phone and goes unread. At seven, the alarm begins. Nobody is there to silence it."
+        ],
+        footer: "07:00 / ANOTHER MORNING"
+      };
+    }
+
+    const seconds = this.city.time.toFixed(1);
+    const distance = Math.round(this.city.distance);
+    const speed = Math.round(this.city.speed * 3.6);
+
+    if (key === "crash") {
+      return {
+        number: "ENDING III-A / COLLISION",
+        title: "The drive ends on impact.",
+        paragraphs: [
+          `After ${seconds} seconds of the pursuit, the stolen sedan collides with another car at approximately ${speed} km/h. He dies in the crash.`,
+          "The other driver survives and is taken to hospital. Police close the road, identify the stolen vehicle, and recover the weapon and $2,460 in stolen cash from the wreck.",
+          "The robberies bought him a few nights of movement and danger. They never brought the satisfaction he expected. His attempt to outrun that disappointment ends here."
+        ],
+        footer:
+          `CAUSE OF DEATH: TRAFFIC COLLISION · ` +
+          `DISTANCE: ${distance} M · PURSUIT: ${seconds} S`
+      };
+    }
+
+    return {
+      number: "ENDING III-B / THE ROADBLOCK",
+      title: "He survives the road. He dies at the stop.",
+      paragraphs: [
+        `He avoids the traffic for the entire ${this.city.duration}-second pursuit and covers ${distance} metres. A police roadblock forces him to stop.`,
+        "Two store robberies, a stolen car, and $2,460 have left him as dissatisfied as before. The danger briefly distracted him; the money never gave him the different life he imagined.",
+        "He steps out of the sedan holding the weapon. Officers order him to drop it. He keeps it in his hand, and an officer shoots him during the confrontation. He dies at the scene.",
+        "Police recover the stolen vehicle, weapon, and all the cash. The shopkeepers are left repairing the damage. His old life has ended without the new one ever beginning."
+      ],
+      footer:
+        `DRIVE COMPLETED · ` +
+        `CAUSE OF DEATH: POLICE SHOOTING · ` +
+        `STOLEN CASH RECOVERED: $2,460`
+    };
+  }
+
+  finish(key) {
+    if (this.phase === "ending") return;
+
+    this.sound.stopVoice();
+    this.paused = false;
+
+    const data = this.endingData(key);
+
+    this.setPhase("ending");
+    $("fade").style.opacity = "1";
+    this.ui.ending(data);
+  }
+
+  update(dt) {
+    if (this.paused) {
+      this.sound.update(this.phase, true);
+      return;
+    }
+
+    this.phaseTime += dt;
+    this.ui.update(dt);
+
+    const reduced = this.settings.reduced;
+
+    if (
+      !["city", "aftermath", "ending"].includes(this.phase)
+    ) {
+      this.shooter.update(
+        dt,
+        this.input,
+        this.phase,
+        this.phaseTime,
+        this.isSpeaking(),
+        reduced
+      );
+
+      this.room.update(dt, reduced);
+    }
+
+    if (
+      this.phase === "shooter" &&
+      this.pointer.active &&
+      !this.shooter.failed &&
+      !this.shooter.cleared
+    ) {
+      const uv = this.room.screenUV(
+        this.pointer.x, this.pointer.y, this.canvas
+      );
+
+      if (uv) this.shooter.setAim(uv.x, uv.y);
+    }
+
+    if (
+      this.phase === "shooter" &&
+      this.shooter.cleared &&
+      this.shooter.clearTime > 1.5
+    ) {
+      this.sound.arrival();
+      this.shooter.beginArrival();
+      this.setPhase("arrival");
+    }
+
+    if (this.phase === "arrival" && this.phaseTime > 3.2) {
+      this.setPhase("sermon");
+      this.beginDialogue(0);
+    }
+
+    if (this.isSpeaking()) {
+      this.characters = Math.min(
+        DIALOGUE[this.dialogueIndex].text.length,
+        this.characters + dt * 45
+      );
+    }
+
+    if (this.phase === "broken" && this.phaseTime > 4.3) {
+      this.finish("broken");
+    }
+
+    if (this.phase === "gift" && this.phaseTime > 3.4) {
+      this.ui.show("caption", false);
+      this.setPhase("desk");
+      this.ui.desk();
+    }
+
+    if (this.phase === "quiet") {
+      $("fade").style.opacity = String(
+        smooth(0, 1.7, this.phaseTime)
+      );
+
+      if (this.phaseTime > 2.5) this.finish("quiet");
+    }
+
+    if (this.phase === "city") {
+      const result = this.city.update(
+        dt, this.input, reduced
+      );
+
+      // No health pool or invulnerability: the collision ends
+      // the game in the same frame in which it is detected.
+      if (result === "crash") {
+        this.finish("crash");
+      } else if (result === "survived") {
+        this.beginAftermath();
+      } else {
+        const remaining = Math.max(
+          0, this.city.duration - this.city.time
+        );
+
+        $("stats").textContent =
+          `${Math.round(this.city.speed * 3.6)} KM/H · ` +
+          `${remaining.toFixed(1)} S · ` +
+          `${Math.round(this.city.distance)} M`;
+      }
+    }
+
+    if (this.phase === "aftermath") {
+      const complete = this.aftermath.update(dt, reduced);
+
+      $("fade").style.opacity = String(
+        smooth(12.04, 12.32, this.aftermath.time)
+      );
+
+      if (complete) this.finish("police");
+    }
+
+    this.hud.update(dt, this);
+    this.sound.update(this.phase, false);
+  }
+
+  render() {
+    const renderer = this.renderer;
+
+    renderer.autoClear = true;
+    renderer.setRenderTarget(null);
+
+    if (this.phase === "city") {
+      renderer.render(this.city.scene, this.city.camera);
+      return;
+    }
+
+    if (this.phase === "aftermath") {
+      renderer.render(
+        this.aftermath.scene, this.aftermath.camera
+      );
+      return;
+    }
+
+    if (this.room.screen.visible) {
+      renderer.setRenderTarget(this.target);
+
+      renderer.render(
+        this.shooter.scene, this.shooter.camera
+      );
+
+      renderer.autoClear = false;
+      renderer.clearDepth();
+
+      renderer.render(this.hud.scene, this.hud.camera);
+
+      renderer.autoClear = true;
+      renderer.setRenderTarget(null);
+    }
+
+    renderer.render(this.room.scene, this.room.camera);
+  }
+
+  frame(now) {
+    if (!this.running) return;
+
+    const dt = clamp(
+      (now - this.lastFrame) / 1000, 0, .05
+    );
+
+    this.lastFrame = now;
+
+    try {
+      this.update(dt);
+      this.render();
+    } catch (error) {
+      console.error(error);
+
+      this.fatal(
+        "The game stopped unexpectedly.\n\n" +
+        (error instanceof Error ? error.message : String(error)) +
+        "\n\nReload the page to restart."
+      );
+
+      return;
+    }
+
+    requestAnimationFrame(this.frame);
+  }
+
+  fatal(message) {
+    this.running = false;
+    this.input.clear();
+    this.sound.stopVoice();
+
+    if (this.sound.context && this.sound.master) {
+      this.sound.master.gain.setTargetAtTime(
+        0, this.sound.context.currentTime, .04
+      );
+    }
+
+    $("fatal-text").textContent = message;
+    $("fatal").hidden = false;
+  }
+}
+
+/* Renderer loading */
+
+async function importWithTimeout(url, milliseconds = 8000) {
+  let timer;
+
+  try {
+    return await Promise.race([
+      import(url),
+      new Promise((resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Loading timed out: " + url)),
+          milliseconds
+        );
+      })
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function boot() {
+  const sources = [
+    "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "https://unpkg.com/three@0.170.0/build/three.module.js",
+    "./vendor/three.module.js"
+  ];
+
+  const failures = [];
+
+  for (const source of sources) {
+    try {
+      const library = await importWithTimeout(source);
+
+      if (typeof library.WebGLRenderer !== "function") {
+        throw new Error("Invalid Three.js module.");
+      }
+
+      THREE = library;
+      break;
+    } catch (error) {
+      failures.push(
+        error instanceof Error ? error.message : String(error)
+      );
+    }
+  }
+
+  if (!THREE) {
+    $("fatal-text").textContent = [
+      "The 3D renderer could not load.",
+      "",
+      ...failures,
+      "",
+      "Run: python -m http.server 8000",
+      "Open: http://localhost:8000",
+      "",
+      "Three.js requires an internet connection, or a local copy",
+      "saved as vendor/three.module.js."
+    ].join("\n");
+
+    $("fatal").hidden = false;
+    return;
+  }
+
+  try {
+    const game = new Game();
+    window.afterHours = game;
+
+    $("start").textContent = "Sit down and play";
+    $("start").disabled = false;
+  } catch (error) {
+    console.error(error);
+
+    $("fatal-text").textContent = [
+      "The game could not start.",
+      "",
+      error instanceof Error ? error.message : String(error),
+      "",
+      "Use a browser with WebGL 2 enabled."
+    ].join("\n");
+
+    $("fatal").hidden = false;
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
