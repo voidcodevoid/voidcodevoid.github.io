@@ -1,0 +1,8702 @@
+
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+>
+<meta
+  name="theme-color"
+  content="#101713"
+>
+<title>Окно</title>
+
+<style>
+:root {
+  --paper: #d5d3c0;
+  --muted: #939f90;
+  --green: #a9c69b;
+  --gold: #ddc48b;
+  --red: #df907f;
+  --line: rgba(185, 203, 173, .25);
+  --panel: rgba(10, 17, 12, .97);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #080e0a;
+  color: var(--paper);
+  font-family: "Courier New", monospace;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  display: block;
+  width: 100%;
+  padding: 13px 16px;
+  color: var(--paper);
+  background: #1d2b20;
+  border: 1px solid var(--line);
+  text-align: left;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #304432;
+  border-color: var(--green);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+button.secondary {
+  background: transparent;
+}
+
+button.danger {
+  color: #efb3a3;
+  border-color: #875348;
+}
+
+button.small {
+  width: auto;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+button.selected {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #a9c69b;
+}
+
+canvas#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse,
+      transparent 30%,
+      rgba(0, 0, 0, .73) 100%
+    );
+}
+
+#grain {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: .04;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+}
+
+#contact {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(
+      ellipse,
+      transparent 15%,
+      rgba(112, 45, 33, .9)
+    );
+}
+
+#flash {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  background: #dcebdd;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#top {
+  position: absolute;
+  top: 23px;
+  left: 26px;
+  right: 26px;
+  display: flex;
+  justify-content: space-between;
+  gap: 25px;
+}
+
+#place {
+  font-size: 14px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+#phase {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#worldStatus {
+  max-width: 350px;
+  text-align: right;
+  color: var(--gold);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#autosave {
+  position: absolute;
+  top: 90px;
+  right: 26px;
+  color: var(--green);
+  font-size: 10px;
+  text-align: right;
+  opacity: 0;
+  transition: opacity .3s;
+}
+
+#reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border: 1px solid #d7ddce;
+  transform: translate(-50%, -50%);
+}
+
+#reticle.active {
+  border-color: var(--gold);
+  transform:
+    translate(-50%, -50%)
+    rotate(45deg)
+    scale(2);
+}
+
+#hint {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 27px);
+  max-width: 80vw;
+  transform: translateX(-50%);
+  color: var(--gold);
+  font-size: 13px;
+  text-align: center;
+  text-shadow: 0 2px 6px #000;
+}
+
+#goalBox {
+  position: absolute;
+  left: 26px;
+  bottom: 107px;
+  max-width: 465px;
+  padding: 12px 15px;
+  border-left: 2px solid var(--green);
+  background:
+    linear-gradient(
+      90deg,
+      rgba(7, 15, 9, .9),
+      transparent
+    );
+}
+
+.eyebrow {
+  margin-bottom: 10px;
+  color: var(--green);
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+#goal {
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+#bottom {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: 22px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 25px;
+}
+
+#controls {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.85;
+}
+
+#meters {
+  width: 220px;
+}
+
+.meterTitle {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.meter {
+  height: 3px;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, .12);
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+  background: var(--green);
+}
+
+#riskFill {
+  width: 0;
+  background: var(--red);
+}
+
+#compass {
+  position: absolute;
+  left: 50%;
+  bottom: 27px;
+  transform: translateX(-50%);
+  color: var(--gold);
+  text-align: center;
+}
+
+#needle {
+  display: block;
+  font-size: 32px;
+}
+
+#compassText {
+  margin-top: 7px;
+  font-size: 10px;
+}
+
+#toast,
+#subtitle {
+  position: fixed;
+  left: 50%;
+  z-index: 12;
+  transform: translateX(-50%);
+  max-width: min(760px, 88vw);
+  text-align: center;
+  line-height: 1.8;
+  pointer-events: none;
+}
+
+#toast {
+  bottom: 158px;
+  width: max-content;
+  padding: 14px 19px;
+  background: rgba(8, 17, 10, .96);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  box-shadow: 0 8px 35px #000;
+}
+
+#subtitle {
+  bottom: 230px;
+  padding: 8px 14px;
+  color: #e3ddc8;
+  background: rgba(0, 0, 0, .75);
+  font-size: 13px;
+}
+
+#photoPreview {
+  position: fixed;
+  top: 120px;
+  right: 28px;
+  z-index: 11;
+  width: 225px;
+  padding: 9px 9px 20px;
+  background: #c6c3a9;
+  transform: rotate(3deg);
+  box-shadow: 0 6px 35px #000;
+  pointer-events: none;
+}
+
+#photoPreview img {
+  display: block;
+  width: 100%;
+}
+
+#previewCaption {
+  margin-top: 8px;
+  color: #34392f;
+  font-size: 10px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(2, 7, 3, .82);
+  backdrop-filter: blur(6px);
+}
+
+.panel {
+  width: min(760px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: clamp(23px, 5vw, 44px);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 25px 100px #000;
+}
+
+.panel.wide {
+  width: min(1080px, 100%);
+}
+
+h1,
+h2 {
+  font-family: Georgia, serif;
+  font-weight: normal;
+}
+
+h1 {
+  margin: 12px 0 25px;
+  font-size: clamp(37px, 7vw, 66px);
+  line-height: 1;
+}
+
+h2 {
+  margin: 10px 0 22px;
+  font-size: clamp(27px, 4vw, 36px);
+}
+
+.prose {
+  color: #c5c8b9;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.prose p {
+  margin: 0 0 17px;
+}
+
+.buttons {
+  display: grid;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rule {
+  height: 1px;
+  margin: 23px 0;
+  background: var(--line);
+}
+
+.help {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.volumeLabel {
+  display: flex;
+  justify-content: space-between;
+  margin: 23px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#dialogPhoto {
+  width: 100%;
+  max-height: 290px;
+  margin-bottom: 22px;
+  object-fit: contain;
+  background: #020403;
+}
+
+#bookGrid {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  gap: 25px;
+  margin-top: 25px;
+}
+
+#bookList {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  max-height: 56vh;
+  overflow: auto;
+}
+
+#bookList button {
+  padding: 10px;
+  font-size: 12px;
+}
+
+#bookImage {
+  display: block;
+  width: 100%;
+  margin-bottom: 20px;
+  border: 8px solid #bdbba5;
+}
+
+#deathCause {
+  margin-bottom: 20px;
+  color: var(--red);
+  font-size: 11px;
+  letter-spacing: .13em;
+}
+
+#deathSave,
+#endStats {
+  margin-top: 24px;
+  color: var(--gold);
+  font-size: 12px;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+
+#loading,
+#fatal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 10vw;
+  background: #09120b;
+  color: var(--green);
+  line-height: 1.9;
+}
+
+body.lowfx #grain {
+  display: none;
+}
+
+body.lowfx .overlay {
+  backdrop-filter: none;
+}
+
+body.lowfx #vignette {
+  opacity: .55;
+}
+
+@media (max-width: 700px) {
+  #bookGrid {
+    grid-template-columns: 1fr;
+  }
+
+  #bookList {
+    max-height: 23vh;
+  }
+
+  #controls {
+    display: none;
+  }
+
+  #worldStatus {
+    max-width: 145px;
+    font-size: 10px;
+  }
+
+  #photoPreview {
+    width: 145px;
+  }
+
+  #goalBox {
+    max-width: 75vw;
+  }
+
+  #compass {
+    bottom: 87px;
+  }
+}
+</style>
+</head>
+
+<body>
+<canvas id="game"></canvas>
+
+<div id="vignette"></div>
+<div id="grain"></div>
+<div id="contact"></div>
+<div id="flash"></div>
+
+<div id="hud" class="hidden">
+  <div id="top">
+    <div>
+      <div id="place"></div>
+      <div id="phase"></div>
+    </div>
+    <div id="worldStatus"></div>
+  </div>
+
+  <div id="autosave"></div>
+  <div id="reticle"></div>
+  <div id="hint"></div>
+
+  <div id="goalBox">
+    <div class="eyebrow">Текущая задача</div>
+    <div id="goal"></div>
+  </div>
+
+  <div id="compass" class="hidden">
+    <span id="needle">↑</span>
+    <div id="compassText">К ОКНУ</div>
+  </div>
+
+  <div id="bottom">
+    <div id="controls">
+      WASD — идти · мышь — смотреть · E — действие
+      <br>
+      Shift — бег · X — тихий шаг · пробел — прыжок
+      <br>
+      C — камера и вспышка · Q — держать компас · F — фонарь
+      <br>
+      J — найденные записи · I — предметы · P — снимки
+      <br>
+      M — звук · Esc — пауза
+    </div>
+
+    <div id="meters">
+      <div class="meterTitle">
+        <span>ВЫНОСЛИВОСТЬ</span>
+        <span id="staminaText">100%</span>
+      </div>
+
+      <div class="meter">
+        <div id="staminaFill" class="fill"></div>
+      </div>
+
+      <div class="meterTitle">
+        <span>КОНТАКТ СО СРЕДОЙ</span>
+        <span id="riskText">НЕТ</span>
+      </div>
+
+      <div class="meter">
+        <div id="riskFill" class="fill"></div>
+      </div>
+
+      <div class="meterTitle">
+        <span>ВСПЫШКА</span>
+        <span id="cameraText">НЕТ КАМЕРЫ</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<div id="subtitle" class="hidden"></div>
+
+<div id="photoPreview" class="hidden">
+  <img id="previewImage" alt="Последний снимок">
+  <div id="previewCaption"></div>
+</div>
+
+<section id="start" class="overlay">
+  <div class="panel">
+    <div class="eyebrow">Хоррор</div>
+    <h1>ОКНО</h1>
+
+    <div class="prose">
+      <p>
+        За отодвинутым стеллажом обнаружилось окно.
+        По плану дома здесь должна быть лестничная клетка.
+      </p>
+      <p>
+        Вместо неё за стеклом стоит глухой двор.
+        На подоконнике лежит сложенный вчетверо лист.
+        Его край зажат между рамой и кирпичом.
+      </p>
+      <p>
+        Последняя строка видна даже сквозь бумагу:
+        «Если там снова день — это не значит, что они ушли».
+      </p>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="help">
+      Клавиатура и мышь. Желательны наушники.
+      <br>
+      Чтение записей и пауза останавливают угрозы.
+      <br>
+      Прогресс сохраняется автоматически.
+      <br>
+      Звук включается после нажатия кнопки.
+    </div>
+
+    <div class="buttons">
+      <button id="newButton">Подойти к окну</button>
+
+      <button id="continueButton" class="secondary hidden">
+        Продолжить с автосохранения
+      </button>
+
+      <button id="startFxButton" class="secondary">
+        Визуальные эффекты: включены
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="pause" class="overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">Пауза</div>
+    <h2>Комната ожидания</h2>
+
+    <div class="prose">
+      <p>
+        Автосохранения создаются при переходах между
+        локациями и после важных находок.
+      </p>
+      <p>
+        Зелёные лампы только защищают от среды.
+        Они не являются пунктами сохранения.
+      </p>
+    </div>
+
+    <label class="volumeLabel" for="volume">
+      <span>Общая громкость</span>
+      <span id="volumeValue">65%</span>
+    </label>
+
+    <input
+      id="volume"
+      type="range"
+      min="0"
+      max="100"
+      value="65"
+      aria-label="Общая громкость"
+    >
+
+    <div class="buttons">
+      <button id="resumeButton">Продолжить</button>
+      <button id="pauseBookButton">Найденные записи</button>
+
+      <button id="restoreButton" class="secondary">
+        Загрузить последнее автосохранение
+      </button>
+
+      <button id="soundButton" class="secondary">
+        Звук: включён
+      </button>
+
+      <button id="fxButton" class="secondary">
+        Визуальные эффекты: включены
+      </button>
+
+      <button id="restartButton" class="danger">
+        Начать заново
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="dialog" class="overlay hidden">
+  <div class="panel">
+    <div id="dialogTag" class="eyebrow"></div>
+    <h2 id="dialogTitle"></h2>
+
+    <img
+      id="dialogPhoto"
+      class="hidden"
+      alt="Фотография"
+    >
+
+    <div id="dialogText" class="prose"></div>
+    <div id="dialogButtons" class="buttons"></div>
+  </div>
+</section>
+
+<section id="book" class="overlay hidden">
+  <div class="panel wide">
+    <div class="row">
+      <button id="notesTab" class="small">Записи</button>
+      <button id="itemsTab" class="small">Предметы</button>
+      <button id="photosTab" class="small">Снимки</button>
+
+      <button id="closeBookButton" class="small secondary">
+        Закрыть
+      </button>
+    </div>
+
+    <div id="bookGrid">
+      <nav id="bookList"></nav>
+
+      <article>
+        <div id="bookTag" class="eyebrow"></div>
+        <h2 id="bookTitle"></h2>
+
+        <img
+          id="bookImage"
+          class="hidden"
+          alt="Снимок из альбома"
+        >
+
+        <div id="bookText" class="prose"></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="death" class="overlay hidden">
+  <div class="panel">
+    <div class="eyebrow">Экспедиция прервана</div>
+    <h2 id="deathTitle"></h2>
+    <div id="deathCause"></div>
+    <div id="deathText" class="prose"></div>
+    <div id="deathSave"></div>
+
+    <div class="buttons">
+      <button id="retryButton">
+        Продолжить с автосохранения
+      </button>
+
+      <button id="deathBookButton" class="secondary">
+        Открыть найденные записи
+      </button>
+
+      <button id="deathNewButton" class="danger">
+        Начать сначала
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="ending" class="overlay hidden">
+  <div class="panel">
+    <div id="endTag" class="eyebrow"></div>
+    <h2 id="endTitle"></h2>
+    <div id="endText" class="prose"></div>
+    <div id="endStats"></div>
+
+    <div class="buttons">
+      <button id="endRestoreButton">
+        Загрузить последнее автосохранение
+      </button>
+
+      <button id="endNewButton" class="secondary">
+        Новая экспедиция
+      </button>
+    </div>
+  </div>
+</section>
+
+<div id="loading">ВОССТАНАВЛИВАЕТСЯ ПЛАН ДОМА</div>
+<div id="fatal" class="hidden"></div>
+
+<noscript>
+  Для запуска игры необходимо включить JavaScript.
+</noscript>
+
+<script type="module">
+/* =========================================================
+   01. Загрузка Three.js
+========================================================= */
+
+const $ = id => document.getElementById(id);
+
+function showFatal(text) {
+  $("loading").classList.add("hidden");
+  $("fatal").classList.remove("hidden");
+  $("fatal").textContent = text;
+}
+
+let THREE;
+
+try {
+  THREE = await import(
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  );
+} catch (error) {
+  showFatal(
+    "Не удалось загрузить Three.js. " +
+    "Проверьте интернет и откройте игру через " +
+    "http://localhost:8000."
+  );
+
+  throw error;
+}
+
+/* =========================================================
+   02. Константы и функции
+========================================================= */
+
+const SAVE_KEY = "window-dead-notes-v3";
+
+const SAVE_VERSION = 3;
+
+const TAU = Math.PI * 2;
+
+const EYE_HEIGHT = 1.64;
+
+const BODY_RADIUS = .28;
+
+const USE_DISTANCE = 3.5;
+
+const FLASH_DELAY = 4.8;
+
+const MAX_PHOTOS = 8;
+
+const SCENE_IDS = [
+  "room",
+  "yard",
+  "roof",
+  "tower",
+  "gallery"
+];
+
+function clamp(value, low, high) {
+  return Math.max(
+    low,
+    Math.min(high, value)
+  );
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function damp(a, b, speed, dt) {
+  return lerp(
+    a,
+    b,
+    1 - Math.exp(-speed * dt)
+  );
+}
+
+function clone(value) {
+  return JSON.parse(
+    JSON.stringify(value)
+  );
+}
+
+function distance2D(a, b) {
+  return Math.hypot(
+    a.x - b.x,
+    a.z - b.z
+  );
+}
+
+function randomFrom(seed) {
+  let value = seed | 0;
+
+  return () => {
+    value ^= value << 13;
+    value ^= value >>> 17;
+    value ^= value << 5;
+
+    return (value >>> 0) / 4294967296;
+  };
+}
+
+function formatTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = Math.floor(seconds % 60);
+
+  return (
+    String(minutes).padStart(2, "0") +
+    ":" +
+    String(remainder).padStart(2, "0")
+  );
+}
+
+function paragraphs(element, text) {
+  element.replaceChildren();
+
+  const values = Array.isArray(text)
+    ? text
+    : [text];
+
+  for (const value of values) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = value;
+    element.append(paragraph);
+  }
+}
+
+/* =========================================================
+   03. Найденные записи
+
+   Все рукописные страницы принадлежат предшественнику.
+   Это не внутренний монолог игрового персонажа.
+========================================================= */
+
+const NOTES = {
+  warning: {
+    title: "Лист за рамой",
+    source: "А. Круглов / недатированный лист",
+    text: [
+      "Не сдирайте краску с нижней перекладины. Я тоже решил, что это грязь. Под краской были линии. Их нельзя просто обвести как попало. Если вы уже открыли окно, найдите остальные страницы.",
+      "Компас в железном ящике. Он больше не показывает север. Не чините его. Когда захотите домой, он окажется полезнее ваших глаз.",
+      "Если там снова день — это не значит, что они ушли. Днём они стоят совсем близко. Просто свет устроен так, чтобы вы их не замечали."
+    ]
+  },
+
+  first: {
+    title: "Первая страница",
+    source: "А. Круглов / 14 октября",
+    text: [
+      "Спустился во двор. Ничего не случилось. Пишу это, потому что слишком долго ждал, что случится хоть что-нибудь. Кирпичи, сухая земля, лестница. Воздух как в пустом подвале.",
+      "На обратном подъёме верёвка дважды дёрнулась. Я был уверен, что задел её ботинком. Потом увидел: нижний конец висел в метре от стены. Он не мог ни за что зацепиться.",
+      "Я не полез проверять. Хорошо, что хотя бы тогда не полез."
+    ]
+  },
+
+  sky: {
+    title: "Не смотреть вниз слишком долго",
+    source: "А. Круглов / 16 октября",
+    text: [
+      "На крыше нет солнца. Светло везде одинаково. Даже под железным листом, который я поднял с земли. Там тоже день. Как будто свет находится внутри вещей.",
+      "Камни в долине похожи на пальцы. Я понимаю, как это звучит. Я написал бы «столбы», если бы не видел, как один из них немного согнулся.",
+      "Сейчас допишу и вернусь. Нельзя каждый раз задерживаться из-за одной новой странности."
+    ]
+  },
+
+  equipment: {
+    title: "Вкладыш в инструментальном ящике",
+    source: "А. Круглов / без даты",
+    text: [
+      "Камеру оставляю здесь. Дома она показывает белые прямоугольники, а здесь иногда снимает то, чего передо мной нет. Плёнка оказалась ещё хуже. Её я сжёг.",
+      "Вспышки они не любят. Не исчезают, нет. Замирают. Несколько секунд — и снова идут. Не тратьте вспышку просто потому, что страшно.",
+      "Если услышите шаги справа, не бегите налево, не посмотрев. Один ходит. Другой ждёт, пока вы выберете направление."
+    ]
+  },
+
+  compass: {
+    title: "Компас",
+    source: "А. Круглов / 18 октября",
+    text: [
+      "Стрелка поворачивается к окну с любой стороны крыши. Я трижды обошёл колодец. Всё сходится. Это мой путь назад. Пока он ещё мой.",
+      "Если смотреть на выход и торопиться, путь становится длиннее. Я шёл к лестнице почти час. Потом разозлился, отвернулся — и оказался возле неё.",
+      "Когда держу компас перед собой, плиты перестают прибавляться. Только не бегите. Я бежал и слышал, как кто-то бежит под железом вместе со мной."
+    ]
+  },
+
+  tide: {
+    title: "Четыре метра",
+    source: "А. Круглов / страница с пятнами влаги",
+    text: [
+      "Краска на стойке изменила цвет до двух метров. Отдельные полосы выше. На четвёртом метре отпечаток. Не брызги. Пять длинных полос, соединённых у края.",
+      "Зелёная лампа удержала туман. Я стоял внутри круга, а он обходил меня. В нём что-то переступало. Всё пыталось поставить ногу туда, где уже стояла другая.",
+      "Оно ждало, пока перегорит лампа. Я это понял только утром, когда увидел, что колба изнутри совершенно чёрная."
+    ]
+  },
+
+  tower: {
+    title: "Запись на площадке",
+    source: "А. Круглов / 21 октября",
+    text: [
+      "Вышка держится. Проверил все растяжки. Если что-нибудь начнёт стучать снизу, это не обязательно ветер. Ветра здесь до сих пор не было.",
+      "Камни образуют несколько кругов. В центре не дом. В центре двор. Окно смотрит внутрь чего-то, а не наружу.",
+      "Я взял термос, одеяло и вторую лампу. Почему-то мне стыдно писать, что я боюсь. Как будто бумага сможет кому-то рассказать."
+    ]
+  },
+
+  photograph: {
+    title: "После первого снимка",
+    source: "А. Круглов / почерк резко меняется",
+    text: [
+      "На фотографии они есть. Между камнями. За камнями. Один возле самой стены, под моими ногами. Я смотрел туда минуту назад. Там ничего не было.",
+      "Поднял камеру ещё раз. Ближайший повернул голову. В объектив, не ко мне. Я опустил камеру — и услышал, как он продолжает поворачивать её.",
+      "Не увеличивайте дальний правый угол. Не надо разглядывать то, что держит верхний слой неба. Мне теперь кажется, что оно тоже меня рассмотрело."
+    ]
+  },
+
+  pursuer: {
+    title: "Короткая запись на обороте схемы",
+    source: "А. Круглов / обрывок",
+    text: [
+      "Бег слышит сразу. Медленный шаг — не всегда. Луч в лицо его задерживает, но не удерживает. Оно учится обходить луч сбоку.",
+      "Вспышка. Потом до следующей зелёной лампы. Потом ждать заряд. Не пытаться выиграть весь путь одним рывком.",
+      "Оно стало быстрее. Я не знаю, сколько раз можно повторить один и тот же приём, прежде чем оно поймёт."
+    ]
+  },
+
+  descent: {
+    title: "Три копии",
+    source: "А. Круглов / схема под кровлей",
+    text: [
+      "Я нашёл, откуда взялись линии на раме. Под крышей есть коридор. Там три пластины: основание, петля, запор. С них можно снять копии.",
+      "Люк слева от вышки. Не тот проход, где светится комната. Нормальная железная крышка. Ржавая ручка. Четыре винта.",
+      "Я пойду туда после рассвета. Теперь уже знаю, что рассвет ничего не меняет. Но всё равно пойду после рассвета."
+    ]
+  },
+
+  gallery: {
+    title: "Между этажами",
+    source: "А. Круглов / 24 октября",
+    text: [
+      "Коридор не помещается под крышей. Я измерил. Записываю, чтобы потом не начать убеждать себя, будто неправильно посчитал.",
+      "За стеной идёт дождь. За другой стеной кто-то включает воду. В одной комнате звенит моя чашка. Я оставил её на кухне.",
+      "Здесь кто-то жил до меня. На полу затёртые дорожки. Они обходят середину коридора, хотя посередине достаточно места."
+    ]
+  },
+
+  watcher: {
+    title: "Она стоит, пока я смотрю",
+    source: "А. Круглов / лист с продавленными буквами",
+    text: [
+      "Сначала я решил, что это пальто на трубе. Потом отвёл взгляд на лампу. Пальто стало ближе. Потом ещё ближе.",
+      "Она не двигается, пока я смотрю. Не моргает. Я тоже почти перестал. Вспышка даёт время повернуть за угол, но потом нужно снова найти её глазами.",
+      "Не наклоняйтесь над запиской, если слышали её рядом. Читайте у лампы. Я оставляю лист здесь, в круге. Дальше писать не могу."
+    ]
+  },
+
+  lower: {
+    title: "Основание",
+    source: "А. Круглов / первая копировальная пластина",
+    text: [
+      "Сначала нижний знак. Две линии расходятся от выемки. Это основание. Без него окно каждый раз немного в другом месте.",
+      "Я обвёл его раньше остальных и впервые за неделю смог закрыть створку без усилия. Потом решил проверить ещё одну вещь. Не надо было проверять.",
+      "Пожалуйста, не добавляйте ничего от себя. Здесь достаточно одной неверной линии."
+    ]
+  },
+
+  hinge: {
+    title: "Петля",
+    source: "А. Круглов / вторая копировальная пластина",
+    text: [
+      "Разомкнутый круг наносится вторым. Со стороны петель. Разрыв должен остаться разрывом. Я пытался замкнуть его — ручка оказалась снаружи.",
+      "Сегодня в стекле отразилось моё лицо. Я стоял к окну спиной. Отражение ждало, пока я повернусь.",
+      "Петля определяет сторону. Теперь я понимаю, почему нельзя путать порядок."
+    ]
+  },
+
+  lock: {
+    title: "Запор",
+    source: "А. Круглов / третья копировальная пластина",
+    text: [
+      "Последним — перечёркнутая ступень. Под ней пустое место. Я всё время думаю, что туда нужно вписать имя. Мысль возвращается, хотя никаких указаний нет.",
+      "Не вписывайте. Ни имя, ни адрес, ни дату. Я видел на стене старый образец с заполненным полем. За ним был целый подъезд. Двери стояли друг в друге.",
+      "Основание. Петля. Запор. Я повторяю это вслух, чтобы не начать повторять голос за дверью."
+    ]
+  },
+
+  voice: {
+    title: "Не отвечать",
+    source: "А. Круглов / край листа оторван",
+    text: [
+      "Он говорит моим голосом. Сначала только повторял. Потом стал переставлять слова. Сегодня спросил, почему я больше не включаю свет дома.",
+      "Я не рассказывал ему про свет. Я вообще не разговариваю с ним. Но иногда говорю сам с собой, когда спускаюсь по лестнице.",
+      "Если оно скажет, что ранено, — не открывайте. Если будет кашлять — тоже. Кашель оно взяло у меня."
+    ]
+  },
+
+  falseWindow: {
+    title: "Комната с неправильным столом",
+    source: "А. Круглов / записка возле боковой ниши",
+    text: [
+      "Справа появилось окно домой. Я чуть не полез. Стол стоит не у той стены. Компас показывает назад, к лестнице.",
+      "Потом в комнате за окном кто-то выключил свет. Я стоял здесь, снаружи. Выключатель не мог нажаться сам.",
+      "Настоящее окно там, где верёвка и моя отметка на кирпиче. Только там."
+    ]
+  },
+
+  sample: {
+    title: "Футляр",
+    source: "А. Круглов / записка под стеклом",
+    text: [
+      "Взял кусок покрытия с сухой стены. В нём отражается лестница. Поворачиваю футляр — лестница остаётся на месте. Это можно показать кому-то ещё.",
+      "Если выберусь, я не стану снова объяснять всё словами. Положу футляр на стол. Пусть сами поворачивают.",
+      "Я очень хочу, чтобы кто-нибудь другой наконец посмотрел на это вместо меня."
+    ]
+  },
+
+  last: {
+    title: "Последняя страница",
+    source: "Александр Круглов / найдено у останков",
+    text: [
+      "Нога не держит. Лестница далеко. Я дошёл до ниши и закрыл лампу ладонью, чтобы она не видела, где я сижу. Теперь понимаю: лампу закрывать было нельзя.",
+      "Она стоит за перегородкой. Я слышу, как край её лица скребёт штукатурку. Она не проходит, потому что я вижу часть её плеча. Если я усну, она пройдёт.",
+      "Если кто-нибудь найдёт это, заберите три копии. Не пытайтесь тащить меня. Пожалуйста, не оставляйте окно открытым из-за меня.",
+      "Я Александр Круглов. У меня была квартира с настоящим окном на улицу. Там по утрам приезжала мусорная машина. Я бы сейчас всё отдал, чтобы услышать её."
+    ]
+  },
+
+  return: {
+    title: "Для обратного пути",
+    source: "А. Круглов / лист, приклеенный под крышкой ящика",
+    text: [
+      "Когда захотите к колодцу, не смотрите на него всё время. Держите компас. Или идите спиной. Не позволяйте страху выбирать длину дороги.",
+      "У верёвки не задерживайтесь. Если снизу тянут, сначала вспышка, потом подъём. Не пытайтесь увидеть руку до конца.",
+      "Если получилось вернуться, закройте створку и сразу восстановите линии. Не ложитесь спать. Я лёг. Утром на полу были мокрые следы, ведущие не от окна, а к нему."
+    ]
+  }
+};
+
+/* =========================================================
+   04. Предметы и нейтральные описания гибели
+========================================================= */
+
+const ITEMS = {
+  torch: {
+    title: "Ручной фонарь",
+    text: [
+      "F — включить или выключить.",
+      "Направленный свет замедляет существ прилива. Фигуру в галерее удерживает наблюдение, а не яркость."
+    ]
+  },
+
+  rope: {
+    title: "Закреплённая верёвка",
+    text: [
+      "Верёвка закреплена на двух опорах внутри комнаты.",
+      "Подъём выполняется через взаимодействие у окна во дворе."
+    ]
+  },
+
+  camera: {
+    title: "Камера Александра Круглова",
+    text: [
+      "C — снимок и вспышка. Заряд восстанавливается за несколько секунд.",
+      "Камера проявляет скрытые фигуры. Вспышка временно останавливает ближайших существ.",
+      "P — альбом снимков."
+    ]
+  },
+
+  compass: {
+    title: "Компас из железного ящика",
+    text: [
+      "Стрелка указывает к настоящему переходу.",
+      "Удерживание Q позволяет сохранять устойчивую метрику обратного пути."
+    ]
+  },
+
+  lower: {
+    title: "Копия основания",
+    text: [
+      "Две расходящиеся линии.",
+      "Первая часть защиты: нижняя перекладина рамы."
+    ]
+  },
+
+  hinge: {
+    title: "Копия петли",
+    text: [
+      "Разомкнутый круг.",
+      "Вторая часть защиты: сторона петель."
+    ]
+  },
+
+  lock: {
+    title: "Копия запора",
+    text: [
+      "Перечёркнутая ступень.",
+      "Последняя часть защиты. Поле под знаком должно остаться пустым."
+    ]
+  },
+
+  sample: {
+    title: "Стеклянный футляр",
+    text: [
+      "Внутри находится осколок покрытия.",
+      "Отражённая лестница не меняет ориентацию при повороте самого футляра."
+    ]
+  }
+};
+
+const DEATHS = {
+  fog: {
+    title: "Под поверхностью",
+    cause: "ПОГЛОЩЕНИЕ ПРИЛИВОМ",
+    text: [
+      "Туман сомкнулся над настилом.",
+      "Некоторое время в нём продолжал двигаться луч фонаря. Затем зелёная лампа осветила только пустой участок кровли."
+    ]
+  },
+
+  wader: {
+    title: "Ещё один неподвижный силуэт",
+    cause: "КОНТАКТ С СУЩЕСТВОМ ПРИЛИВА",
+    text: [
+      "Высокая фигура наклонилась. Длинные конечности исчезли в тумане.",
+      "Когда она выпрямилась, рядом с ней осталось стоять что-то ещё."
+    ]
+  },
+
+  watcher: {
+    title: "Последний промежуток",
+    cause: "КОНТАКТ С ФИГУРОЙ ГАЛЕРЕИ",
+    text: [
+      "Между перегородкой и стеной больше не осталось свободного места.",
+      "Камера упала объективом вверх. На последнем кадре виден потолок и край неподвижного лица."
+    ]
+  },
+
+  crawler: {
+    title: "У основания верёвки",
+    cause: "КОНТАКТ С СУЩЕСТВОМ ВО ДВОРЕ",
+    text: [
+      "Верёвка резко натянулась, затем обмякла.",
+      "Открытое окно осталось высоко над двором. В комнате продолжал идти дождевой шум."
+    ]
+  },
+
+  fall: {
+    title: "Ниже последнего этажа",
+    cause: "ПАДЕНИЕ ЗА ПРЕДЕЛЫ ОПОРЫ",
+    text: [
+      "Звук удара не дошёл до крыши.",
+      "Далеко внизу одно за другим зажглись окна."
+    ]
+  },
+
+  falseWindow: {
+    title: "Плоская комната",
+    cause: "ПЕРЕХОД ЧЕРЕЗ ЛОЖНОЕ ОКНО",
+    text: [
+      "Светящаяся комната сложилась вдоль оконной рамы.",
+      "На стекле на мгновение остался отпечаток ладони. Слишком поздно стало видно, с какой стороны он появился."
+    ]
+  },
+
+  door: {
+    title: "Голос получил паузу",
+    cause: "ОТКРЫТА ГЛУХАЯ ДВЕРЬ",
+    text: [
+      "За дверью прекратили повторять старые фразы.",
+      "Через некоторое время оттуда донеслась новая. Она была произнесена без единой ошибки."
+    ]
+  },
+
+  seal: {
+    title: "Разрыв соединения",
+    cause: "ТРИ ОШИБКИ В ЗАЩИТНОЙ РАЗМЕТКЕ",
+    text: [
+      "Свежие линии соединились не с той стороной рамы.",
+      "Створка осталась закрытой. То, что держалось за наружную ручку, оказалось внутри."
+    ]
+  },
+
+  address: {
+    title: "Адрес принят",
+    cause: "ЗАПОЛНЕНО ПУСТОЕ ПОЛЕ",
+    text: [
+      "Окно перестало быть единственной точкой перехода.",
+      "За стеной одновременно открылись все двери подъезда."
+    ]
+  }
+};
+
+/* =========================================================
+   05. Состояние мира
+========================================================= */
+
+const state = {
+  scene: "room",
+  time: 0,
+  sceneTime: 0,
+  flags: {},
+  inventory: ["torch"],
+  notes: [],
+  photos: [],
+  evidence: [],
+  stamina: 1,
+  exposure: 0,
+  flashReadyAt: 0,
+  torch: true,
+  muted: false,
+  volume: .65,
+  lowFx: matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches,
+  deaths: 0
+};
+
+const player = {
+  position: new THREE.Vector3(),
+  velocity: new THREE.Vector3(),
+  yaw: 0,
+  pitch: 0,
+  grounded: true,
+  running: false,
+  quiet: false,
+  stepDistance: 0,
+  bob: 0,
+  metric: 1
+};
+
+const world = {
+  root: new THREE.Group(),
+  colliders: [],
+  solids: [],
+  floors: [],
+  interactables: [],
+  proxies: [],
+  monsters: [],
+  safeZones: [],
+  giants: [],
+  custom: {}
+};
+
+const dom = {
+  canvas: $("game"),
+  hud: $("hud"),
+  place: $("place"),
+  phase: $("phase"),
+  status: $("worldStatus"),
+  goal: $("goal"),
+  hint: $("hint"),
+  reticle: $("reticle"),
+  contact: $("contact"),
+  flash: $("flash"),
+  toast: $("toast"),
+  subtitle: $("subtitle"),
+  autosave: $("autosave"),
+  compass: $("compass"),
+  needle: $("needle"),
+  preview: $("photoPreview")
+};
+
+const overlays = [
+  $("start"),
+  $("pause"),
+  $("dialog"),
+  $("book"),
+  $("death"),
+  $("ending")
+];
+
+const keys = new Set();
+
+let mode = "start";
+
+let checkpoint = null;
+
+let target = null;
+
+let toastTimer = 0;
+
+let subtitleTimer = 0;
+
+let saveTimer = 0;
+
+let previewTimer = 0;
+
+let flashTimer = 0;
+
+let bookTab = "notes";
+
+let bookReturn = "play";
+
+let dangerType = null;
+
+let dangerRate = 0;
+
+let worldStatus = "";
+
+let lastFrame = performance.now();
+
+let hudTimer = 0;
+
+function flag(id) {
+  return state.flags[id];
+}
+
+function setFlag(id, value = true) {
+  state.flags[id] = value;
+}
+
+function has(id) {
+  return state.inventory.includes(id);
+}
+
+function allSigns() {
+  return (
+    has("lower") &&
+    has("hinge") &&
+    has("lock")
+  );
+}
+
+function isNight() {
+  return Number.isFinite(
+    flag("nightAt")
+  );
+}
+
+function nightAge() {
+  return isNight()
+    ? Math.max(
+        0,
+        state.time - flag("nightAt")
+      )
+    : 0;
+}
+
+function notify(text, duration = 4.5) {
+  dom.toast.textContent = text;
+  dom.toast.classList.remove("hidden");
+  toastTimer = duration;
+}
+
+function subtitle(text, duration = 6) {
+  dom.subtitle.textContent = text;
+  dom.subtitle.classList.remove("hidden");
+  subtitleTimer = duration;
+}
+
+function addNote(id) {
+  if (
+    !NOTES[id] ||
+    state.notes.includes(id)
+  ) {
+    return false;
+  }
+
+  state.notes.push(id);
+  return true;
+}
+
+function addItem(id) {
+  if (has(id)) {
+    return;
+  }
+
+  state.inventory.push(id);
+
+  audio.tone(
+    470,
+    .12,
+    .055
+  );
+
+  notify(
+    `Найдено: ${ITEMS[id].title}`
+  );
+}
+
+function addEvidence(id) {
+  if (
+    !state.evidence.includes(id)
+  ) {
+    state.evidence.push(id);
+  }
+}
+
+function danger(id, rate) {
+  if (rate > dangerRate) {
+    dangerType = id;
+    dangerRate = rate;
+  }
+}
+
+/* =========================================================
+   06. Web Audio: окружение, эффекты, пространственные источники
+========================================================= */
+
+const audio = {
+  context: null,
+  master: null,
+  environment: null,
+  effects: null,
+  layers: {},
+  noiseBuffer: null,
+  emitters: new Set(),
+  ready: false,
+  nextCreak: 0,
+  nextBreath: 0,
+
+  start() {
+    if (this.ready) {
+      this.context.resume().catch(() => {});
+      return;
+    }
+
+    try {
+      const Context =
+        window.AudioContext ||
+        window.webkitAudioContext;
+
+      if (!Context) {
+        return;
+      }
+
+      this.context = new Context();
+
+      const context = this.context;
+
+      const compressor =
+        context.createDynamicsCompressor();
+
+      compressor.threshold.value = -15;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 5;
+
+      this.master = context.createGain();
+      this.master.gain.value = state.muted
+        ? 0
+        : state.volume * .55;
+
+      this.environment = context.createGain();
+      this.environment.gain.value = 0;
+
+      this.effects = context.createGain();
+      this.effects.gain.value = 1;
+
+      this.environment.connect(this.master);
+      this.effects.connect(this.master);
+      this.master.connect(compressor);
+      compressor.connect(context.destination);
+
+      this.noiseBuffer =
+        this.makeNoiseBuffer(4);
+
+      this.layers.wind =
+        this.makeNoiseLayer(
+          "lowpass",
+          420,
+          .7
+        );
+
+      this.layers.rain =
+        this.makeNoiseLayer(
+          "highpass",
+          1700,
+          .5
+        );
+
+      this.layers.building =
+        this.makeNoiseLayer(
+          "bandpass",
+          110,
+          1.3
+        );
+
+      const hum = context.createOscillator();
+      const humGain = context.createGain();
+
+      hum.type = "sine";
+      hum.frequency.value = 49;
+      humGain.gain.value = .018;
+
+      hum.connect(humGain);
+      humGain.connect(this.environment);
+      hum.start();
+
+      this.layers.hum = {
+        source: hum,
+        gain: humGain
+      };
+
+      this.ready = true;
+
+      context.resume().catch(() => {});
+    } catch (error) {
+      console.warn(
+        "Звук недоступен:",
+        error
+      );
+    }
+  },
+
+  makeNoiseBuffer(seconds) {
+    const context = this.context;
+
+    const count = Math.floor(
+      context.sampleRate * seconds
+    );
+
+    const buffer =
+      context.createBuffer(
+        1,
+        count,
+        context.sampleRate
+      );
+
+    const values =
+      buffer.getChannelData(0);
+
+    for (let i = 0; i < count; i++) {
+      values[i] =
+        Math.random() * 2 - 1;
+    }
+
+    return buffer;
+  },
+
+  makeNoiseLayer(type, frequency, q) {
+    const context = this.context;
+
+    const source =
+      context.createBufferSource();
+
+    const filter =
+      context.createBiquadFilter();
+
+    const gain =
+      context.createGain();
+
+    source.buffer = this.noiseBuffer;
+    source.loop = true;
+
+    filter.type = type;
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+
+    gain.gain.value = 0;
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.environment);
+
+    source.start(
+      0,
+      Math.random() * 2
+    );
+
+    return {
+      source,
+      filter,
+      gain
+    };
+  },
+
+  panner(position) {
+    const panner =
+      this.context.createPanner();
+
+    panner.panningModel = "HRTF";
+    panner.distanceModel = "inverse";
+    panner.refDistance = 2;
+    panner.maxDistance = 60;
+    panner.rolloffFactor = 1.2;
+
+    panner.positionX.value = position.x;
+    panner.positionY.value = position.y;
+    panner.positionZ.value = position.z;
+
+    return panner;
+  },
+
+  tone(
+    frequency,
+    duration = .2,
+    volume = .08,
+    endFrequency = null,
+    position = null,
+    type = "sine"
+  ) {
+    if (
+      !this.ready ||
+      state.muted
+    ) {
+      return;
+    }
+
+    const context = this.context;
+    const now = context.currentTime;
+
+    const oscillator =
+      context.createOscillator();
+
+    const gain =
+      context.createGain();
+
+    const panner = position
+      ? this.panner(position)
+      : null;
+
+    oscillator.type = type;
+
+    oscillator.frequency.setValueAtTime(
+      frequency,
+      now
+    );
+
+    if (endFrequency) {
+      oscillator.frequency.exponentialRampToValueAtTime(
+        Math.max(
+          1,
+          endFrequency
+        ),
+        now + duration
+      );
+    }
+
+    gain.gain.setValueAtTime(
+      .0001,
+      now
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(
+        .001,
+        volume
+      ),
+      now + .012
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      .0001,
+      now + duration
+    );
+
+    oscillator.connect(gain);
+
+    if (panner) {
+      gain.connect(panner);
+      panner.connect(this.effects);
+    } else {
+      gain.connect(this.effects);
+    }
+
+    oscillator.start(now);
+    oscillator.stop(now + duration + .03);
+
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      gain.disconnect();
+      panner?.disconnect();
+    };
+  },
+
+  noise(
+    duration = .15,
+    volume = .1,
+    frequency = 650,
+    position = null,
+    type = "bandpass"
+  ) {
+    if (
+      !this.ready ||
+      state.muted
+    ) {
+      return;
+    }
+
+    const context = this.context;
+    const now = context.currentTime;
+
+    const source =
+      context.createBufferSource();
+
+    const filter =
+      context.createBiquadFilter();
+
+    const gain =
+      context.createGain();
+
+    const panner = position
+      ? this.panner(position)
+      : null;
+
+    source.buffer = this.noiseBuffer;
+
+    filter.type = type;
+    filter.frequency.value = frequency;
+    filter.Q.value = .8;
+
+    gain.gain.setValueAtTime(
+      .0001,
+      now
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(
+        .001,
+        volume
+      ),
+      now + .01
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      .0001,
+      now + duration
+    );
+
+    source.connect(filter);
+    filter.connect(gain);
+
+    if (panner) {
+      gain.connect(panner);
+      panner.connect(this.effects);
+    } else {
+      gain.connect(this.effects);
+    }
+
+    source.start(
+      now,
+      Math.random() * 2
+    );
+
+    source.stop(
+      now + duration + .03
+    );
+
+    source.onended = () => {
+      source.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+      panner?.disconnect();
+    };
+  },
+
+  footstep() {
+    const quiet = player.quiet;
+    const running = player.running;
+
+    const volume =
+      quiet ? .025 :
+      running ? .13 :
+      .075;
+
+    const metallic =
+      state.scene === "roof" ||
+      state.scene === "tower";
+
+    this.noise(
+      .095,
+      volume,
+      metallic ? 1200 : 380
+    );
+
+    if (metallic) {
+      this.tone(
+        130 + Math.random() * 35,
+        .13,
+        volume * .5,
+        82
+      );
+    } else if (
+      state.scene === "room"
+    ) {
+      this.tone(
+        78,
+        .07,
+        volume * .28,
+        43
+      );
+    }
+  },
+
+  shutter() {
+    this.noise(
+      .075,
+      .14,
+      2200
+    );
+
+    this.tone(
+      1600,
+      .13,
+      .035,
+      430
+    );
+  },
+
+  knock(position) {
+    this.tone(
+      115,
+      .16,
+      .15,
+      39,
+      position,
+      "triangle"
+    );
+
+    this.noise(
+      .09,
+      .09,
+      390,
+      position
+    );
+  },
+
+  scrape(position) {
+    this.noise(
+      .7,
+      .08,
+      1700,
+      position
+    );
+
+    this.tone(
+      310,
+      .55,
+      .028,
+      180,
+      position,
+      "triangle"
+    );
+  },
+
+  whisper(position) {
+    this.noise(
+      1.1,
+      .055,
+      1250,
+      position
+    );
+
+    this.tone(
+      145,
+      .8,
+      .035,
+      109,
+      position,
+      "sawtooth"
+    );
+  },
+
+  impact() {
+    this.tone(
+      70,
+      .85,
+      .15,
+      24,
+      null,
+      "triangle"
+    );
+
+    this.noise(
+      .55,
+      .16,
+      250
+    );
+  },
+
+  createEmitter(monster) {
+    if (!this.ready) {
+      return null;
+    }
+
+    const context = this.context;
+
+    const oscillator =
+      context.createOscillator();
+
+    const filter =
+      context.createBiquadFilter();
+
+    const gain =
+      context.createGain();
+
+    const panner =
+      this.panner(
+        monster.root.position
+      );
+
+    oscillator.type =
+      monster.type === "watcher"
+        ? "triangle"
+        : "sawtooth";
+
+    oscillator.frequency.value =
+      monster.type === "watcher"
+        ? 87
+        : 46;
+
+    filter.type = "lowpass";
+    filter.frequency.value = 270;
+
+    gain.gain.value = 0;
+
+    oscillator.connect(filter);
+    filter.connect(gain);
+    gain.connect(panner);
+    panner.connect(this.environment);
+
+    oscillator.start();
+
+    const emitter = {
+      oscillator,
+      filter,
+      gain,
+      panner,
+      nextVoice: state.time + 3
+    };
+
+    this.emitters.add(emitter);
+
+    return emitter;
+  },
+
+  disposeEmitter(emitter) {
+    if (!emitter) {
+      return;
+    }
+
+    try {
+      emitter.oscillator.stop();
+    } catch {}
+
+    emitter.oscillator.disconnect();
+    emitter.filter.disconnect();
+    emitter.gain.disconnect();
+    emitter.panner.disconnect();
+
+    this.emitters.delete(emitter);
+  },
+
+  updateListener() {
+    const listener =
+      this.context.listener;
+
+    const forward =
+      new THREE.Vector3();
+
+    const up =
+      new THREE.Vector3(
+        0,
+        1,
+        0
+      );
+
+    camera.getWorldDirection(forward);
+    up.applyQuaternion(camera.quaternion);
+
+    if (listener.positionX) {
+      listener.positionX.value = camera.position.x;
+      listener.positionY.value = camera.position.y;
+      listener.positionZ.value = camera.position.z;
+
+      listener.forwardX.value = forward.x;
+      listener.forwardY.value = forward.y;
+      listener.forwardZ.value = forward.z;
+
+      listener.upX.value = up.x;
+      listener.upY.value = up.y;
+      listener.upZ.value = up.z;
+    } else {
+      listener.setPosition(
+        camera.position.x,
+        camera.position.y,
+        camera.position.z
+      );
+
+      listener.setOrientation(
+        forward.x,
+        forward.y,
+        forward.z,
+        up.x,
+        up.y,
+        up.z
+      );
+    }
+  },
+
+  update() {
+    if (!this.ready) {
+      return;
+    }
+
+    const now =
+      this.context.currentTime;
+
+    const playing =
+      mode === "play";
+
+    this.environment.gain.setTargetAtTime(
+      playing ? 1 : 0,
+      now,
+      .12
+    );
+
+    this.master.gain.setTargetAtTime(
+      state.muted
+        ? 0
+        : state.volume * .55,
+      now,
+      .08
+    );
+
+    if (!playing) {
+      return;
+    }
+
+    this.updateListener();
+
+    const room =
+      state.scene === "room";
+
+    const gallery =
+      state.scene === "gallery";
+
+    const variation =
+      .85 +
+      Math.sin(
+        state.time * .17
+      ) * .15;
+
+    this.layers.rain.gain.gain.setTargetAtTime(
+      room ? .13 : gallery ? .018 : .006,
+      now,
+      .6
+    );
+
+    this.layers.wind.gain.gain.setTargetAtTime(
+      room ? .008 : gallery ? .025 : .105 * variation,
+      now,
+      .6
+    );
+
+    this.layers.building.gain.gain.setTargetAtTime(
+      gallery ? .085 : room ? .025 : .045,
+      now,
+      .6
+    );
+
+    this.layers.hum.gain.gain.setTargetAtTime(
+      room ? .022 : gallery ? .032 : .012,
+      now,
+      .6
+    );
+
+    if (
+      state.time > this.nextCreak &&
+      !room
+    ) {
+      this.nextCreak =
+        state.time +
+        8 +
+        Math.random() * 8;
+
+      this.scrape({
+        x:
+          player.position.x +
+          Math.sin(state.time) * 9,
+        y: 3,
+        z:
+          player.position.z +
+          Math.cos(state.time) * 9
+      });
+    }
+
+    if (
+      state.stamina < .4 &&
+      state.time > this.nextBreath
+    ) {
+      this.nextBreath =
+        state.time + .95;
+
+      this.noise(
+        .48,
+        .025 + (1 - state.stamina) * .035,
+        730
+      );
+    }
+
+    for (const monster of world.monsters) {
+      if (!monster.emitter) {
+        monster.emitter =
+          this.createEmitter(monster);
+      }
+
+      const emitter =
+        monster.emitter;
+
+      if (!emitter) {
+        continue;
+      }
+
+      const position =
+        monster.root.position;
+
+      emitter.panner.positionX.value =
+        position.x;
+
+      emitter.panner.positionY.value =
+        position.y + 1.1;
+
+      emitter.panner.positionZ.value =
+        position.z;
+
+      emitter.gain.gain.setTargetAtTime(
+        monster.active
+          ? monster.moving ? .045 : .018
+          : 0,
+        now,
+        .15
+      );
+
+      if (
+        monster.active &&
+        monster.moving &&
+        state.time > emitter.nextVoice
+      ) {
+        emitter.nextVoice =
+          state.time +
+          3 +
+          Math.random() * 4;
+
+        this.noise(
+          .3,
+          .1,
+          monster.type === "watcher"
+            ? 1500
+            : 310,
+          {
+            x: position.x,
+            y: 1,
+            z: position.z
+          }
+        );
+      }
+    }
+  }
+};
+
+/* =========================================================
+   07. Renderer и камера
+========================================================= */
+
+let renderer;
+
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas: dom.canvas,
+    antialias: true,
+    powerPreference: "high-performance"
+  });
+} catch (error) {
+  showFatal(
+    "Не удалось включить WebGL. " +
+    "Проверьте аппаратное ускорение браузера."
+  );
+
+  throw error;
+}
+
+renderer.setSize(
+  innerWidth,
+  innerHeight
+);
+
+renderer.setPixelRatio(
+  Math.min(
+    devicePixelRatio,
+    1.6
+  )
+);
+
+renderer.outputColorSpace =
+  THREE.SRGBColorSpace;
+
+renderer.toneMapping =
+  THREE.ACESFilmicToneMapping;
+
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+
+scene.add(world.root);
+
+const camera = new THREE.PerspectiveCamera(
+  73,
+  innerWidth / innerHeight,
+  .055,
+  230
+);
+
+camera.rotation.order = "YXZ";
+
+scene.add(camera);
+
+const ambient =
+  new THREE.HemisphereLight(
+    0xb7c9ae,
+    0x172017,
+    .9
+  );
+
+scene.add(ambient);
+
+const outsideLight =
+  new THREE.DirectionalLight(
+    0xb2c4b0,
+    .9
+  );
+
+outsideLight.position.set(
+  -12,
+  25,
+  8
+);
+
+scene.add(outsideLight);
+
+const torch = new THREE.SpotLight(
+  0xeee9cd,
+  27,
+  25,
+  .35,
+  .55,
+  1.35
+);
+
+torch.position.set(
+  .16,
+  -.12,
+  -.05
+);
+
+const torchTarget =
+  new THREE.Object3D();
+
+torchTarget.position.set(
+  0,
+  0,
+  -10
+);
+
+camera.add(
+  torch,
+  torchTarget
+);
+
+torch.target = torchTarget;
+
+const selectionRay =
+  new THREE.Raycaster();
+
+const sightRay =
+  new THREE.Raycaster();
+
+const screenCenter =
+  new THREE.Vector2(0, 0);
+
+const forwardVector =
+  new THREE.Vector3();
+
+const scratch =
+  new THREE.Vector3();
+
+/* =========================================================
+   08. Текстуры и материалы
+========================================================= */
+
+function makeTexture(kind, seed) {
+  const canvas =
+    document.createElement("canvas");
+
+  canvas.width = 256;
+  canvas.height = 256;
+
+  const context =
+    canvas.getContext("2d");
+
+  const random =
+    randomFrom(seed);
+
+  const palette = {
+    plaster: ["#82836e", "#3d4436"],
+    brick: ["#7b6650", "#332d24"],
+    metal: ["#65705b", "#2f3b2c"],
+    wood: ["#806344", "#3d2d21"],
+    tile: ["#a19d7e", "#565945"]
+  }[kind];
+
+  context.fillStyle = palette[0];
+
+  context.fillRect(
+    0,
+    0,
+    256,
+    256
+  );
+
+  for (let i = 0; i < 2200; i++) {
+    const light =
+      random() > .5 ? 255 : 0;
+
+    context.fillStyle =
+      `rgba(${light},${light},${light},${random() * .09})`;
+
+    context.fillRect(
+      random() * 256,
+      random() * 256,
+      1 + random() * 6,
+      1 + random() * 4
+    );
+  }
+
+  context.strokeStyle =
+    palette[1];
+
+  context.lineWidth = 3;
+
+  if (kind === "brick") {
+    for (let row = 0; row < 8; row++) {
+      const y = row * 32;
+
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(256, y);
+      context.stroke();
+
+      for (let column = -1; column < 5; column++) {
+        const x =
+          column * 64 +
+          (row % 2 ? 32 : 0);
+
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(x, y + 32);
+        context.stroke();
+      }
+    }
+  }
+
+  if (
+    kind === "wood" ||
+    kind === "metal"
+  ) {
+    context.lineWidth = 1;
+
+    for (let i = 0; i < 45; i++) {
+      const x = random() * 256;
+      const y = random() * 256;
+
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(
+        x + random() * 100,
+        y + random() * 7
+      );
+      context.stroke();
+    }
+  }
+
+  if (kind === "tile") {
+    for (let i = 0; i <= 4; i++) {
+      context.beginPath();
+      context.moveTo(i * 64, 0);
+      context.lineTo(i * 64, 256);
+      context.moveTo(0, i * 64);
+      context.lineTo(256, i * 64);
+      context.stroke();
+    }
+  }
+
+  if (kind === "plaster") {
+    context.lineWidth = .7;
+
+    for (let i = 0; i < 15; i++) {
+      let x = random() * 256;
+      let y = random() * 256;
+
+      context.beginPath();
+      context.moveTo(x, y);
+
+      for (let part = 0; part < 8; part++) {
+        x += random() * 18 - 9;
+        y += random() * 20;
+        context.lineTo(x, y);
+      }
+
+      context.stroke();
+    }
+  }
+
+  const texture =
+    new THREE.CanvasTexture(canvas);
+
+  texture.colorSpace =
+    THREE.SRGBColorSpace;
+
+  texture.wrapS =
+    THREE.RepeatWrapping;
+
+  texture.wrapT =
+    THREE.RepeatWrapping;
+
+  texture.repeat.set(3, 3);
+
+  return texture;
+}
+
+const textures = {
+  plaster: makeTexture("plaster", 17),
+  brick: makeTexture("brick", 813),
+  metal: makeTexture("metal", 431),
+  wood: makeTexture("wood", 619),
+  tile: makeTexture("tile", 921)
+};
+
+const sharedMaterials =
+  new Set();
+
+function material(color, map = null, extra = {}) {
+  const result =
+    new THREE.MeshStandardMaterial({
+      color,
+      map,
+      roughness: .88,
+      metalness: .04,
+      ...extra
+    });
+
+  sharedMaterials.add(result);
+
+  return result;
+}
+
+const M = {
+  plaster: material(
+    0xa4a38b,
+    textures.plaster
+  ),
+
+  brick: material(
+    0xa68e72,
+    textures.brick
+  ),
+
+  metal: material(
+    0x9ca88b,
+    textures.metal
+  ),
+
+  rust: material(
+    0x8e5c39,
+    textures.metal
+  ),
+
+  wood: material(
+    0xa17b51,
+    textures.wood
+  ),
+
+  tile: material(
+    0xb9b79d,
+    textures.tile
+  ),
+
+  black: material(
+    0x101a13
+  ),
+
+  paper: material(
+    0xd1c49d
+  ),
+
+  pale: material(
+    0xb9bca4
+  ),
+
+  fabric: material(
+    0x626d59
+  ),
+
+  blanket: material(
+    0x786447
+  ),
+
+  white: material(
+    0xc6c5b0
+  ),
+
+  green: material(
+    0x759b5c,
+    null,
+    {
+      emissive: 0x6e9251,
+      emissiveIntensity: 1.4
+    }
+  ),
+
+  blue: material(
+    0x527d89,
+    null,
+    {
+      emissive: 0x2f535f,
+      emissiveIntensity: .7
+    }
+  ),
+
+  red: material(
+    0x924d3d,
+    null,
+    {
+      emissive: 0x6c241b,
+      emissiveIntensity: .4
+    }
+  ),
+
+  gold: material(
+    0xc6ae6e,
+    null,
+    {
+      metalness: .5,
+      roughness: .35
+    }
+  )
+};
+
+/* =========================================================
+   09. Геометрические функции
+========================================================= */
+
+function addMesh(
+  geometry,
+  materialValue,
+  x,
+  y,
+  z,
+  parent = world.root
+) {
+  const mesh =
+    new THREE.Mesh(
+      geometry,
+      materialValue
+    );
+
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+
+  return mesh;
+}
+
+function box(
+  x,
+  y,
+  z,
+  width,
+  height,
+  depth,
+  materialValue = M.plaster,
+  solid = false,
+  parent = world.root
+) {
+  const mesh = addMesh(
+    new THREE.BoxGeometry(
+      width,
+      height,
+      depth
+    ),
+    materialValue,
+    x,
+    y,
+    z,
+    parent
+  );
+
+  if (solid) {
+    world.colliders.push({
+      x,
+      z,
+      width,
+      depth,
+      bottom: y - height / 2,
+      top: y + height / 2
+    });
+
+    world.solids.push(mesh);
+  }
+
+  return mesh;
+}
+
+function cylinder(
+  x,
+  y,
+  z,
+  radius,
+  height,
+  materialValue = M.metal,
+  parent = world.root
+) {
+  return addMesh(
+    new THREE.CylinderGeometry(
+      radius,
+      radius,
+      height,
+      14
+    ),
+    materialValue,
+    x,
+    y,
+    z,
+    parent
+  );
+}
+
+function sphere(
+  x,
+  y,
+  z,
+  radius,
+  materialValue = M.pale,
+  parent = world.root
+) {
+  return addMesh(
+    new THREE.SphereGeometry(
+      radius,
+      14,
+      10
+    ),
+    materialValue,
+    x,
+    y,
+    z,
+    parent
+  );
+}
+
+function ring(
+  x,
+  y,
+  z,
+  radius,
+  materialValue = M.gold,
+  parent = world.root
+) {
+  return addMesh(
+    new THREE.TorusGeometry(
+      radius,
+      .045,
+      7,
+      32
+    ),
+    materialValue,
+    x,
+    y,
+    z,
+    parent
+  );
+}
+
+function pipe(
+  a,
+  b,
+  radius = .08,
+  materialValue = M.rust,
+  parent = world.root
+) {
+  const start =
+    new THREE.Vector3(...a);
+
+  const end =
+    new THREE.Vector3(...b);
+
+  const direction =
+    end.clone().sub(start);
+
+  const result = cylinder(
+    0,
+    0,
+    0,
+    radius,
+    direction.length(),
+    materialValue,
+    parent
+  );
+
+  result.position.copy(start)
+    .add(end)
+    .multiplyScalar(.5);
+
+  result.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    direction.normalize()
+  );
+
+  return result;
+}
+
+function floor(
+  x,
+  z,
+  width,
+  depth,
+  height = 0,
+  materialValue = M.metal
+) {
+  const result = box(
+    x,
+    height - .2,
+    z,
+    width,
+    .4,
+    depth,
+    materialValue
+  );
+
+  world.floors.push({
+    x,
+    z,
+    width,
+    depth,
+    height
+  });
+
+  return result;
+}
+
+function pointLight(
+  x,
+  y,
+  z,
+  color,
+  intensity,
+  range = 12
+) {
+  const light =
+    new THREE.PointLight(
+      color,
+      intensity,
+      range,
+      1.5
+    );
+
+  light.position.set(x, y, z);
+  world.root.add(light);
+
+  return light;
+}
+
+function enclosure(
+  width,
+  depth,
+  height,
+  wallMaterial = M.plaster
+) {
+  floor(
+    0,
+    0,
+    width,
+    depth,
+    0,
+    M.tile
+  );
+
+  box(
+    -width / 2,
+    height / 2,
+    0,
+    .5,
+    height,
+    depth,
+    wallMaterial,
+    true
+  );
+
+  box(
+    width / 2,
+    height / 2,
+    0,
+    .5,
+    height,
+    depth,
+    wallMaterial,
+    true
+  );
+
+  box(
+    0,
+    height / 2,
+    -depth / 2,
+    width,
+    height,
+    .5,
+    wallMaterial,
+    true
+  );
+
+  box(
+    0,
+    height / 2,
+    depth / 2,
+    width,
+    height,
+    .5,
+    wallMaterial,
+    true
+  );
+}
+
+/* =========================================================
+   10. Надписи, записки и защищённые участки
+========================================================= */
+
+function label(
+  text,
+  x,
+  y,
+  z,
+  width = 3,
+  height = .8,
+  rotation = 0,
+  background = "#1a281c"
+) {
+  const canvas =
+    document.createElement("canvas");
+
+  canvas.width = 768;
+
+  canvas.height = Math.max(
+    128,
+    Math.round(
+      768 * height / width
+    )
+  );
+
+  const context =
+    canvas.getContext("2d");
+
+  context.fillStyle = background;
+
+  context.fillRect(
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  context.strokeStyle = "#bbc2a4";
+  context.lineWidth = 4;
+
+  context.strokeRect(
+    12,
+    12,
+    canvas.width - 24,
+    canvas.height - 24
+  );
+
+  const lines = text.split("\n");
+
+  const fontSize = Math.min(
+    57,
+    canvas.height / (lines.length + 1.5)
+  );
+
+  context.font = `${fontSize}px monospace`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = "#d4d2b9";
+
+  lines.forEach((line, index) => {
+    context.fillText(
+      line,
+      canvas.width / 2,
+      canvas.height / 2 +
+        (
+          index -
+          (lines.length - 1) / 2
+        ) * fontSize * 1.35,
+      canvas.width - 45
+    );
+  });
+
+  const texture =
+    new THREE.CanvasTexture(canvas);
+
+  texture.colorSpace =
+    THREE.SRGBColorSpace;
+
+  const materialValue =
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+
+  materialValue.userData.ownedTexture =
+    texture;
+
+  const result = addMesh(
+    new THREE.PlaneGeometry(
+      width,
+      height
+    ),
+    materialValue,
+    x,
+    y,
+    z
+  );
+
+  result.rotation.y = rotation;
+
+  return result;
+}
+
+function interactive(
+  id,
+  text,
+  x,
+  y,
+  z,
+  action,
+  size = [1, 1.4, .7]
+) {
+  const proxy = addMesh(
+    new THREE.BoxGeometry(...size),
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    }),
+    x,
+    y,
+    z
+  );
+
+  const entry = {
+    id,
+    text,
+    action,
+    proxy,
+    enabled: true
+  };
+
+  proxy.userData.entry = entry;
+
+  world.interactables.push(entry);
+  world.proxies.push(proxy);
+
+  return entry;
+}
+
+function readNote(id) {
+  const fresh = addNote(id);
+
+  if (fresh) {
+    autoSave(
+      `Найдена запись: ${NOTES[id].title}`
+    );
+  }
+
+  showDialog({
+    tag: NOTES[id].source,
+    title: NOTES[id].title,
+    text: NOTES[id].text,
+    choices: [
+      {
+        label: "Убрать страницу",
+        action: resume
+      }
+    ]
+  });
+}
+
+function noteObject(
+  id,
+  x,
+  z,
+  height = 1.05
+) {
+  box(
+    x,
+    height / 2,
+    z,
+    .8,
+    height,
+    .6,
+    M.wood,
+    true
+  );
+
+  const page = box(
+    x,
+    height + .025,
+    z,
+    .6,
+    .025,
+    .42,
+    M.paper
+  );
+
+  page.rotation.y = -.12;
+
+  interactive(
+    `note-${id}`,
+    "E — прочитать чужую запись",
+    x,
+    height + .2,
+    z + .15,
+    () => readNote(id),
+    [1.1, .8, 1]
+  );
+}
+
+function safeLamp(
+  x,
+  z,
+  radius = 2.6,
+  y = 0
+) {
+  const boundary = ring(
+    x,
+    y + .045,
+    z,
+    radius,
+    M.green
+  );
+
+  boundary.rotation.x =
+    Math.PI / 2;
+
+  cylinder(
+    x + radius - .25,
+    y + .8,
+    z,
+    .055,
+    1.6,
+    M.black
+  );
+
+  sphere(
+    x + radius - .25,
+    y + 1.65,
+    z,
+    .15,
+    M.green
+  );
+
+  pointLight(
+    x,
+    y + 1.8,
+    z,
+    0xa0bd86,
+    9,
+    radius * 3
+  );
+
+  world.safeZones.push({
+    x,
+    z,
+    radius,
+    y
+  });
+}
+
+/* =========================================================
+   11. Поверхности, столкновения и линии видимости
+========================================================= */
+
+function groundAt(x, z, feet = 0) {
+  let result = -1000;
+
+  for (const surface of world.floors) {
+    const inside =
+      Math.abs(x - surface.x) <= surface.width / 2 &&
+      Math.abs(z - surface.z) <= surface.depth / 2;
+
+    if (
+      inside &&
+      surface.height <= feet + .4
+    ) {
+      result = Math.max(
+        result,
+        surface.height
+      );
+    }
+  }
+
+  return result;
+}
+
+function blocked(
+  x,
+  z,
+  radius = BODY_RADIUS,
+  feet = player.position.y,
+  height = EYE_HEIGHT
+) {
+  for (const wall of world.colliders) {
+    if (
+      feet > wall.top ||
+      feet + height < wall.bottom
+    ) {
+      continue;
+    }
+
+    const nearX = clamp(
+      x,
+      wall.x - wall.width / 2,
+      wall.x + wall.width / 2
+    );
+
+    const nearZ = clamp(
+      z,
+      wall.z - wall.depth / 2,
+      wall.z + wall.depth / 2
+    );
+
+    const dx = x - nearX;
+    const dz = z - nearZ;
+
+    if (
+      dx * dx + dz * dz <
+      radius * radius
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function protectedAt(position, margin = 0) {
+  return world.safeZones.some(zone => {
+    return (
+      Math.abs(
+        position.y - zone.y
+      ) < 1 &&
+      Math.hypot(
+        position.x - zone.x,
+        position.z - zone.z
+      ) < zone.radius + margin
+    );
+  });
+}
+
+function clearSight(point, maxDistance = 26) {
+  const delta =
+    point.clone().sub(
+      camera.position
+    );
+
+  const distance =
+    delta.length();
+
+  if (
+    distance > maxDistance ||
+    distance < .01
+  ) {
+    return false;
+  }
+
+  sightRay.set(
+    camera.position,
+    delta.normalize()
+  );
+
+  sightRay.far =
+    distance - .2;
+
+  return (
+    sightRay.intersectObjects(
+      world.solids,
+      false
+    ).length === 0
+  );
+}
+
+function lookingAt(
+  point,
+  threshold = .64,
+  maxDistance = 25
+) {
+  camera.getWorldDirection(
+    forwardVector
+  );
+
+  scratch.copy(point)
+    .sub(camera.position);
+
+  if (
+    scratch.length() >
+    maxDistance
+  ) {
+    return false;
+  }
+
+  scratch.normalize();
+
+  return (
+    forwardVector.dot(scratch) > threshold &&
+    clearSight(point, maxDistance)
+  );
+}
+
+/* =========================================================
+   12. Поиск пути
+========================================================= */
+
+function findPath(start, destination) {
+  const bounds =
+    world.custom.navBounds;
+
+  if (!bounds) {
+    return [];
+  }
+
+  const [minX, maxX, minZ, maxZ] =
+    bounds;
+
+  const sx = clamp(
+    Math.round(start.x),
+    minX,
+    maxX
+  );
+
+  const sz = clamp(
+    Math.round(start.z),
+    minZ,
+    maxZ
+  );
+
+  const tx = clamp(
+    Math.round(destination.x),
+    minX,
+    maxX
+  );
+
+  const tz = clamp(
+    Math.round(destination.z),
+    minZ,
+    maxZ
+  );
+
+  const key = (x, z) => `${x},${z}`;
+
+  const queue = [[sx, sz]];
+
+  const parents = new Map();
+
+  parents.set(
+    key(sx, sz),
+    null
+  );
+
+  let cursor = 0;
+
+  let found = [sx, sz];
+
+  let bestDistance = Infinity;
+
+  const offsets = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1]
+  ];
+
+  while (
+    cursor < queue.length &&
+    cursor < 2500
+  ) {
+    const current =
+      queue[cursor++];
+
+    const [x, z] =
+      current;
+
+    const distance =
+      Math.abs(x - tx) +
+      Math.abs(z - tz);
+
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      found = current;
+    }
+
+    if (distance === 0) {
+      break;
+    }
+
+    for (const [dx, dz] of offsets) {
+      const nx = x + dx;
+      const nz = z + dz;
+
+      const id = key(nx, nz);
+
+      if (
+        nx < minX ||
+        nx > maxX ||
+        nz < minZ ||
+        nz > maxZ ||
+        parents.has(id)
+      ) {
+        continue;
+      }
+
+      if (
+        blocked(nx, nz, .34, 0, 2.8) ||
+        groundAt(nx, nz, .1) < -.5
+      ) {
+        continue;
+      }
+
+      parents.set(
+        id,
+        current
+      );
+
+      queue.push(
+        [nx, nz]
+      );
+    }
+  }
+
+  const path = [];
+
+  let current = found;
+
+  while (current) {
+    path.push({
+      x: current[0],
+      z: current[1]
+    });
+
+    current = parents.get(
+      key(
+        current[0],
+        current[1]
+      )
+    );
+  }
+
+  path.reverse();
+
+  return path.slice(1);
+}
+
+/* =========================================================
+   13. Существа
+========================================================= */
+
+function creatureModel(type, scale = 1) {
+  const group =
+    new THREE.Group();
+
+  const skin =
+    new THREE.MeshStandardMaterial({
+      color:
+        type === "watcher"
+          ? 0xb2b5a0
+          : 0x4a6050,
+      emissive: 0x17261c,
+      emissiveIntensity: .18,
+      roughness: .97,
+      transparent: true,
+      opacity: .85
+    });
+
+  const dark =
+    new THREE.MeshStandardMaterial({
+      color: 0x060c08,
+      roughness: 1
+    });
+
+  const limbs = [];
+
+  const torso = box(
+    0,
+    2.05,
+    0,
+    .53,
+    1.4,
+    .34,
+    skin,
+    false,
+    group
+  );
+
+  torso.rotation.z =
+    type === "watcher"
+      ? -.12
+      : .08;
+
+  const neck = cylinder(
+    0,
+    2.97,
+    0,
+    .07,
+    .5,
+    skin,
+    group
+  );
+
+  neck.rotation.z = -.18;
+
+  const head = sphere(
+    .08,
+    3.36,
+    0,
+    .3,
+    skin,
+    group
+  );
+
+  head.scale.set(
+    .84,
+    1.35,
+    .72
+  );
+
+  box(
+    .08,
+    3.36,
+    .2,
+    .18,
+    .4,
+    .05,
+    dark,
+    false,
+    group
+  );
+
+  for (const side of [-1, 1]) {
+    const arm =
+      new THREE.Group();
+
+    arm.position.set(
+      side * .31,
+      2.6,
+      0
+    );
+
+    group.add(arm);
+
+    pipe(
+      [0, 0, 0],
+      [side * .45, -.8, .04],
+      .065,
+      skin,
+      arm
+    );
+
+    pipe(
+      [side * .45, -.8, .04],
+      [side * .18, -1.95, .28],
+      .043,
+      skin,
+      arm
+    );
+
+    for (let finger = 0; finger < 4; finger++) {
+      pipe(
+        [side * .18, -1.95, .28],
+        [
+          side * (.08 + finger * .09),
+          -2.4 - finger * .08,
+          .4
+        ],
+        .018,
+        skin,
+        arm
+      );
+    }
+
+    limbs.push(arm);
+
+    const leg =
+      new THREE.Group();
+
+    leg.position.set(
+      side * .19,
+      1.4,
+      0
+    );
+
+    group.add(leg);
+
+    pipe(
+      [0, 0, 0],
+      [side * .24, -.7, -.23],
+      .075,
+      skin,
+      leg
+    );
+
+    pipe(
+      [side * .24, -.7, -.23],
+      [side * .1, -1.4, .18],
+      .043,
+      skin,
+      leg
+    );
+
+    limbs.push(leg);
+  }
+
+  if (type === "crawler") {
+    group.rotation.x =
+      Math.PI / 2;
+
+    group.position.y =
+      .8;
+  }
+
+  group.scale.setScalar(scale);
+
+  return {
+    group,
+    skin,
+    limbs,
+    head
+  };
+}
+
+function spawnMonster(type, x, z) {
+  const model =
+    creatureModel(
+      type,
+      type === "watcher"
+        ? .86
+        : 1
+    );
+
+  const root =
+    new THREE.Group();
+
+  root.position.set(x, 0, z);
+  root.add(model.group);
+  world.root.add(root);
+
+  const monster = {
+    type,
+    root,
+    model,
+    active: false,
+    moving: false,
+    stunnedUntil: 0,
+    revealedUntil: 0,
+    repathAt: 0,
+    wanderAt: 0,
+    path: [],
+    destination: {x, z},
+    emitter: null
+  };
+
+  world.monsters.push(monster);
+
+  return monster;
+}
+
+/* =========================================================
+   14. Долина и дальние опоры
+========================================================= */
+
+function distantLandscape() {
+  const random =
+    randomFrom(81271);
+
+  for (let i = 0; i < 27; i++) {
+    const angle =
+      i / 27 * TAU;
+
+    const radius =
+      45 + i % 4 * 13;
+
+    const height =
+      13 + random() * 25;
+
+    const rock = addMesh(
+      new THREE.ConeGeometry(
+        3 + random() * 4,
+        height,
+        5
+      ),
+      M.black,
+      Math.cos(angle) * radius,
+      height / 2 - 9,
+      Math.sin(angle) * radius
+    );
+
+    rock.rotation.z =
+      Math.sin(angle) * .2;
+
+    rock.rotation.x =
+      Math.cos(angle) * .15;
+  }
+
+  for (let i = 0; i < 7; i++) {
+    const angle =
+      i / 7 * TAU + .2;
+
+    const model =
+      creatureModel(
+        "wader",
+        8 + i % 3 * 2
+      );
+
+    model.group.position.set(
+      Math.cos(angle) * 72,
+      -7,
+      Math.sin(angle) * 72
+    );
+
+    model.group.rotation.y =
+      angle + Math.PI;
+
+    model.skin.color.set(
+      0x1b2a20
+    );
+
+    model.skin.opacity = .025;
+
+    world.root.add(model.group);
+    world.giants.push(model);
+
+    const column = box(
+      Math.cos(angle) * 72,
+      52,
+      Math.sin(angle) * 72,
+      2,
+      65,
+      2,
+      M.black
+    );
+
+    column.visible = false;
+
+    world.custom.columns ??= [];
+    world.custom.columns.push(column);
+  }
+}
+
+function fogPlane(height, size = 150) {
+  const plane = addMesh(
+    new THREE.PlaneGeometry(
+      size,
+      size
+    ),
+    new THREE.MeshBasicMaterial({
+      color: 0xa3b5a2,
+      transparent: true,
+      opacity: .17,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    }),
+    0,
+    height,
+    0
+  );
+
+  plane.rotation.x =
+    -Math.PI / 2;
+
+  return plane;
+}
+
+/* =========================================================
+   15. Мебель жилой комнаты
+========================================================= */
+
+function chair(x, z) {
+  box(
+    x,
+    .5,
+    z,
+    .7,
+    .12,
+    .7,
+    M.wood,
+    true
+  );
+
+  box(
+    x,
+    1,
+    z + .3,
+    .7,
+    .9,
+    .1,
+    M.wood
+  );
+
+  for (const dx of [-.27, .27]) {
+    for (const dz of [-.27, .27]) {
+      box(
+        x + dx,
+        .24,
+        z + dz,
+        .07,
+        .48,
+        .07,
+        M.wood
+      );
+    }
+  }
+}
+
+function mug(x, y, z) {
+  cylinder(
+    x,
+    y,
+    z,
+    .11,
+    .2,
+    M.white
+  );
+
+  const handle = ring(
+    x + .13,
+    y,
+    z,
+    .07,
+    M.white
+  );
+
+  handle.rotation.y =
+    Math.PI / 2;
+}
+
+function buildBed() {
+  box(
+    -4.8,
+    .28,
+    -3,
+    2.2,
+    .56,
+    3.7,
+    M.wood,
+    true
+  );
+
+  box(
+    -4.8,
+    .62,
+    -3,
+    2.1,
+    .2,
+    3.6,
+    M.white
+  );
+
+  box(
+    -4.8,
+    .78,
+    -4.2,
+    1.5,
+    .18,
+    .7,
+    M.white
+  );
+
+  box(
+    -4.8,
+    .76,
+    -2.5,
+    2.12,
+    .17,
+    2.4,
+    M.blanket
+  );
+
+  box(
+    -4.8,
+    .8,
+    -4.95,
+    2.3,
+    1.3,
+    .15,
+    M.wood,
+    true
+  );
+
+  box(
+    -6.2,
+    .38,
+    -4,
+    .65,
+    .76,
+    .65,
+    M.wood,
+    true
+  );
+}
+
+function buildSofa() {
+  box(
+    -3.7,
+    .32,
+    3.7,
+    3.3,
+    .64,
+    1.4,
+    M.fabric,
+    true
+  );
+
+  box(
+    -3.7,
+    .85,
+    4.25,
+    3.3,
+    1.15,
+    .3,
+    M.fabric,
+    true
+  );
+
+  for (const x of [-5.2, -2.2]) {
+    box(
+      x,
+      .65,
+      3.7,
+      .3,
+      .9,
+      1.4,
+      M.fabric,
+      true
+    );
+  }
+
+  box(
+    -3.7,
+    .72,
+    3.5,
+    2.5,
+    .15,
+    1,
+    M.blanket
+  );
+
+  box(
+    -2.7,
+    .25,
+    1.5,
+    2,
+    .5,
+    1.1,
+    M.wood,
+    true
+  );
+
+  mug(
+    -2.5,
+    .62,
+    1.5
+  );
+
+  box(
+    -3.2,
+    .53,
+    1.45,
+    .5,
+    .05,
+    .7,
+    M.paper
+  );
+}
+
+function buildKitchen() {
+  box(
+    5.4,
+    .55,
+    4,
+    2.5,
+    1.1,
+    3.3,
+    M.white,
+    true
+  );
+
+  box(
+    5.4,
+    1.13,
+    4,
+    2.6,
+    .08,
+    3.4,
+    M.tile
+  );
+
+  box(
+    5.4,
+    1.18,
+    3.2,
+    1.3,
+    .03,
+    .9,
+    M.black
+  );
+
+  pipe(
+    [5.7, 1.2, 2.95],
+    [5.7, 1.65, 2.95],
+    .035,
+    M.metal
+  );
+
+  pipe(
+    [5.7, 1.65, 2.95],
+    [5.3, 1.65, 2.95],
+    .035,
+    M.metal
+  );
+
+  for (const x of [5, 5.7]) {
+    const hob = ring(
+      x,
+      1.2,
+      4.7,
+      .24,
+      M.black
+    );
+
+    hob.rotation.x =
+      Math.PI / 2;
+  }
+
+  cylinder(
+    5.7,
+    1.4,
+    4.7,
+    .22,
+    .38,
+    M.metal
+  );
+
+  box(
+    5.7,
+    1.15,
+    6.3,
+    1.45,
+    2.3,
+    1.4,
+    M.white,
+    true
+  );
+
+  box(
+    5.7,
+    1.6,
+    5.57,
+    1.3,
+    .025,
+    .03,
+    M.black
+  );
+
+  box(
+    5.15,
+    1.2,
+    5.55,
+    .06,
+    .45,
+    .07,
+    M.metal
+  );
+
+  box(
+    4.65,
+    2.3,
+    3.6,
+    .95,
+    .8,
+    2,
+    M.wood,
+    true
+  );
+}
+
+function buildDesk() {
+  box(
+    4.4,
+    .77,
+    -5.2,
+    3,
+    .12,
+    1.5,
+    M.wood,
+    true
+  );
+
+  for (const x of [3.1, 5.7]) {
+    box(
+      x,
+      .38,
+      -5.2,
+      .12,
+      .76,
+      1.2,
+      M.wood
+    );
+  }
+
+  box(
+    4.4,
+    1.4,
+    -5.55,
+    1.35,
+    .85,
+    .1,
+    M.black
+  );
+
+  box(
+    4.4,
+    1.38,
+    -5.47,
+    1.18,
+    .66,
+    .025,
+    M.blue
+  );
+
+  cylinder(
+    4.4,
+    1,
+    -5.55,
+    .06,
+    .4,
+    M.black
+  );
+
+  box(
+    4.4,
+    .87,
+    -4.85,
+    1,
+    .035,
+    .35,
+    M.black
+  );
+
+  mug(
+    5.4,
+    .93,
+    -5.1
+  );
+
+  chair(
+    4.4,
+    -3.6
+  );
+}
+
+/* =========================================================
+   16. Комната и неиспользуемая входная дверь
+========================================================= */
+
+function buildRoom() {
+  floor(
+    0,
+    0,
+    14,
+    16,
+    0,
+    M.wood
+  );
+
+  box(
+    -7,
+    1.8,
+    0,
+    .5,
+    3.6,
+    16,
+    M.plaster,
+    true
+  );
+
+  box(
+    7,
+    1.8,
+    0,
+    .5,
+    3.6,
+    16,
+    M.plaster,
+    true
+  );
+
+  box(
+    0,
+    1.8,
+    8,
+    14,
+    3.6,
+    .5,
+    M.plaster,
+    true
+  );
+
+  box(
+    -4.5,
+    1.8,
+    -8,
+    5,
+    3.6,
+    .5,
+    M.plaster,
+    true
+  );
+
+  box(
+    4.5,
+    1.8,
+    -8,
+    5,
+    3.6,
+    .5,
+    M.plaster,
+    true
+  );
+
+  box(
+    0,
+    .45,
+    -8,
+    4,
+    .9,
+    .5,
+    M.plaster,
+    true
+  );
+
+  box(
+    0,
+    3.35,
+    -8,
+    4,
+    .5,
+    .5,
+    M.plaster,
+    true
+  );
+
+  box(
+    0,
+    3.65,
+    0,
+    14,
+    .15,
+    16,
+    M.plaster
+  );
+
+  buildBed();
+  buildSofa();
+  buildKitchen();
+  buildDesk();
+
+  box(
+    -.3,
+    .015,
+    1.3,
+    4.2,
+    .03,
+    4,
+    M.fabric
+  );
+
+  box(
+    -4.7,
+    1.25,
+    7.68,
+    1.35,
+    2.5,
+    .12,
+    M.wood,
+    true
+  );
+
+  box(
+    -5.23,
+    1.1,
+    7.53,
+    .12,
+    .08,
+    .15,
+    M.gold
+  );
+
+  sphere(
+    -4.7,
+    1.78,
+    7.56,
+    .035,
+    M.gold
+  );
+
+  label(
+    "24",
+    -4.7,
+    2.23,
+    7.55,
+    .3,
+    .2,
+    Math.PI
+  );
+
+  interactive(
+    "apartment-door",
+    "E — осмотреть входную дверь",
+    -4.7,
+    1.2,
+    7.15,
+    () => {
+      showDialog({
+        tag: "Входная дверь",
+        title: "Обычный подъезд",
+        text: [
+          "За дверью гудит лифт. На площадке кто-то спускается по лестнице, звякая ключами.",
+          "Дверь закрыта на внутреннюю защёлку. На коврике стоят мокрые ботинки.",
+          "Из-за стеллажа по комнате тянется полоска чужого дневного света."
+        ],
+        choices: [
+          {
+            label: "Вернуться к окну",
+            action: resume
+          }
+        ]
+      });
+    },
+    [1.6, 2.4, .7]
+  );
+
+  box(
+    -6,
+    .1,
+    6.8,
+    .4,
+    .2,
+    .7,
+    M.black
+  );
+
+  box(
+    -5.5,
+    .1,
+    6.7,
+    .4,
+    .2,
+    .7,
+    M.black
+  );
+
+  box(
+    -1.7,
+    1.45,
+    -6.6,
+    1.3,
+    2.9,
+    .7,
+    M.wood,
+    true
+  );
+
+  for (let i = 0; i < 5; i++) {
+    box(
+      -1.7,
+      .3 + i * .55,
+      -6.25,
+      1.2,
+      .06,
+      .7,
+      M.wood
+    );
+  }
+
+  const windowParts = [
+    [-1.9, 1.95, .16, 2.3],
+    [1.9, 1.95, .16, 2.3],
+    [0, .85, 4, .16],
+    [0, 3.05, 4, .16]
+  ];
+
+  for (const part of windowParts) {
+    box(
+      part[0],
+      part[1],
+      -7.7,
+      part[2],
+      part[3],
+      .2,
+      M.wood
+    );
+  }
+
+  box(
+    0,
+    .78,
+    -7.45,
+    4.2,
+    .12,
+    .7,
+    M.white
+  );
+
+  const portalMaterial =
+    new THREE.MeshStandardMaterial({
+      color:
+        isNight()
+          ? 0x2b4738
+          : 0x789c7d,
+      emissive:
+        isNight()
+          ? 0x1d3527
+          : 0x50714e,
+      emissiveIntensity: 1,
+      roughness: 1
+    });
+
+  box(
+    0,
+    1.95,
+    -8.12,
+    3.7,
+    2.15,
+    .04,
+    portalMaterial
+  );
+
+  interactive(
+    "main-window",
+    "E — осмотреть найденное окно",
+    0,
+    1.8,
+    -7.2,
+    useWindow,
+    [3.8, 2.5, .8]
+  );
+
+  const page = box(
+    .6,
+    .87,
+    -7.25,
+    .55,
+    .025,
+    .38,
+    M.paper
+  );
+
+  page.rotation.y = -.2;
+
+  interactive(
+    "first-note",
+    "E — прочитать лист за рамой",
+    .6,
+    1.12,
+    -7.05,
+    () => readNote("warning"),
+    [.8, .6, .7]
+  );
+
+  box(
+    6.71,
+    1.95,
+    .1,
+    .04,
+    1.7,
+    2.5,
+    M.blue
+  );
+
+  for (const z of [-1.25, 1.45]) {
+    box(
+      6.5,
+      1.9,
+      z,
+      .2,
+      2.3,
+      .4,
+      M.fabric
+    );
+  }
+
+  for (let i = 0; i < 9; i++) {
+    box(
+      6.35,
+      .55,
+      -.9 + i * .24,
+      .4,
+      .8,
+      .15,
+      M.white
+    );
+  }
+
+  for (let i = 0; i < 12; i++) {
+    const rain = box(
+      6.65,
+      1.4 + i % 4 * .3,
+      -.95 + i * .18,
+      .015,
+      .28,
+      .012,
+      M.white
+    );
+
+    world.custom.rainLines ??= [];
+    world.custom.rainLines.push(rain);
+  }
+
+  pointLight(
+    0,
+    3.3,
+    1,
+    0xe1cb93,
+    20,
+    18
+  );
+
+  pointLight(
+    4.4,
+    2.2,
+    -5,
+    0xd9cd9f,
+    7,
+    7
+  );
+
+  pointLight(
+    0,
+    2,
+    -6.8,
+    0x8aac83,
+    isNight() ? 6 : 13,
+    10
+  );
+
+  sphere(
+    0,
+    3.3,
+    1,
+    .22,
+    M.white
+  );
+
+  if (
+    flag("returned") &&
+    !flag("sealed")
+  ) {
+    const model =
+      creatureModel(
+        "wader",
+        1.12
+      );
+
+    model.group.position.set(
+      0,
+      -.2,
+      -8.8
+    );
+
+    model.skin.opacity = .5;
+
+    world.root.add(model.group);
+    world.custom.outsideFigure = model;
+  }
+
+  world.custom.navBounds =
+    [-6, 6, -7, 7];
+}
+
+/* =========================================================
+   17. Двор
+========================================================= */
+
+function buildYard() {
+  enclosure(
+    16,
+    18,
+    11,
+    M.brick
+  );
+
+  box(
+    0,
+    3.3,
+    8.68,
+    3.2,
+    2.3,
+    .05,
+    M.blue
+  );
+
+  for (const x of [-1.65, 1.65]) {
+    box(
+      x,
+      3.3,
+      8.55,
+      .15,
+      2.5,
+      .2,
+      M.wood
+    );
+  }
+
+  pipe(
+    [0, 4, 8.2],
+    [0, .25, 7.2],
+    .035,
+    M.paper
+  );
+
+  safeLamp(
+    0,
+    6.4,
+    2.6
+  );
+
+  for (let i = 0; i < 14; i++) {
+    box(
+      -6.6,
+      .45 + i * .72,
+      -6.6,
+      .9,
+      .09,
+      .28,
+      M.rust
+    );
+  }
+
+  interactive(
+    "yard-ladder",
+    "E — подняться по скобам на крышу",
+    -6,
+    1.4,
+    -6.1,
+    () => {
+      goTo(
+        "roof",
+        [0, 0, 11.5],
+        0
+      );
+    },
+    [2, 2.6, 1.4]
+  );
+
+  interactive(
+    "yard-rope",
+    "E — подняться по верёвке к окну",
+    0,
+    1.4,
+    7.3,
+    returnHome,
+    [2.8, 2.5, 1.2]
+  );
+
+  noteObject(
+    "first",
+    4.6,
+    5
+  );
+
+  world.custom.fog =
+    fogPlane(
+      isNight() ? .25 : -1,
+      15
+    );
+
+  if (isNight()) {
+    spawnMonster(
+      "crawler",
+      5.2,
+      -5
+    );
+  }
+
+  for (let row = 0; row < 4; row++) {
+    const y = 1.5 + row * 2.5;
+
+    const size = .7 + row * .22;
+
+    box(
+      -7.68,
+      y,
+      0,
+      .04,
+      size,
+      size,
+      M.black
+    );
+
+    box(
+      7.68,
+      y,
+      -2,
+      .04,
+      size,
+      size,
+      M.black
+    );
+  }
+
+  if (isNight()) {
+    for (let row = 0; row < 5; row++) {
+      label(
+        "\\ /   ( )   =/=",
+        0,
+        1.2 + row * 1.6,
+        -8.65,
+        9,
+        .65,
+        0,
+        "#39281d"
+      );
+    }
+  }
+
+  world.custom.navBounds =
+    [-7, 7, -8, 8];
+}
+
+/* =========================================================
+   18. Крыша
+========================================================= */
+
+function buildRoof() {
+  floor(
+    0,
+    0,
+    38,
+    42,
+    0,
+    M.metal
+  );
+
+  for (let z = -20; z <= 20; z += 2) {
+    box(
+      0,
+      .015,
+      z,
+      37.5,
+      .03,
+      .04,
+      M.black
+    );
+  }
+
+  for (const x of [-18.8, 18.8]) {
+    box(
+      x,
+      .2,
+      0,
+      .3,
+      .4,
+      41,
+      M.brick
+    );
+  }
+
+  box(
+    0,
+    .6,
+    16,
+    6,
+    1.2,
+    3.5,
+    M.brick,
+    true
+  );
+
+  interactive(
+    "roof-well",
+    "E — спуститься в двор-колодец",
+    0,
+    1.1,
+    13.65,
+    () => {
+      goTo(
+        "yard",
+        [-5.5, 0, -5.1],
+        Math.PI
+      );
+    },
+    [4.8, 2, 1.3]
+  );
+
+  safeLamp(0, 11.5, 2.7);
+  safeLamp(-1, 4.2, 2.7);
+  safeLamp(-8, -3, 2.8);
+  safeLamp(5, -11, 2.8);
+
+  box(
+    -4,
+    .4,
+    9.5,
+    1.5,
+    .8,
+    1,
+    M.metal,
+    true
+  );
+
+  interactive(
+    "equipment",
+    "E — открыть железный ящик",
+    -4,
+    .95,
+    10.05,
+    takeEquipment,
+    [1.8, 1.4, 1.3]
+  );
+
+  noteObject(
+    "sky",
+    3.8,
+    8.2
+  );
+
+  noteObject(
+    "tide",
+    7.6,
+    -10.5
+  );
+
+  noteObject(
+    "descent",
+    -10.5,
+    -3
+  );
+
+  box(
+    -8,
+    .08,
+    -5.2,
+    2,
+    .16,
+    2.2,
+    M.rust
+  );
+
+  ring(
+    -8,
+    .2,
+    -4.8,
+    .16,
+    M.metal
+  ).rotation.x = Math.PI / 2;
+
+  interactive(
+    "gallery-hatch",
+    "E — проверить люк под кровлю",
+    -8,
+    .6,
+    -4.8,
+    useHatch,
+    [2.4, 1.2, 2.4]
+  );
+
+  for (const x of [3.3, 6.7]) {
+    for (const z of [-14.7, -11.3]) {
+      box(
+        x,
+        2.7,
+        z,
+        .16,
+        5.4,
+        .16,
+        M.metal
+      );
+    }
+  }
+
+  for (let i = 0; i < 12; i++) {
+    box(
+      5,
+      .35 + i * .45,
+      -10.8,
+      1.2,
+      .08,
+      .3,
+      M.metal
+    );
+  }
+
+  pipe(
+    [3.3, 5.3, -14.7],
+    [-5, .2, -19],
+    .035,
+    M.metal
+  );
+
+  pipe(
+    [6.7, 5.3, -11.3],
+    [14, .2, -5],
+    .035,
+    M.metal
+  );
+
+  interactive(
+    "tower-ladder",
+    "E — подняться на вышку",
+    5,
+    1.5,
+    -10.4,
+    () => {
+      if (!has("camera")) {
+        notify(
+          "В железном ящике у колодца остались приборы."
+        );
+
+        return;
+      }
+
+      goTo(
+        "tower",
+        [0, 5, 1.7],
+        0
+      );
+    },
+    [2, 2.7, 1.5]
+  );
+
+  distantLandscape();
+
+  world.custom.fog =
+    fogPlane(-3);
+
+  spawnMonster(
+    "wader",
+    14,
+    -15
+  );
+
+  spawnMonster(
+    "wader",
+    -15,
+    -14
+  );
+
+  world.custom.home =
+    new THREE.Vector3(
+      0,
+      0,
+      13.5
+    );
+
+  world.custom.navBounds =
+    [-18, 18, -20, 20];
+}
+
+/* =========================================================
+   19. Вышка
+========================================================= */
+
+function buildTower() {
+  floor(
+    0,
+    0,
+    7,
+    7,
+    5,
+    M.metal
+  );
+
+  box(
+    0,
+    -.2,
+    0,
+    38,
+    .4,
+    42,
+    M.metal
+  );
+
+  for (const x of [-3.25, 3.25]) {
+    box(
+      x,
+      5.65,
+      0,
+      .08,
+      1.3,
+      6.6,
+      M.metal,
+      true
+    );
+  }
+
+  box(
+    0,
+    5.65,
+    -3.25,
+    6.6,
+    1.3,
+    .08,
+    M.metal,
+    true
+  );
+
+  for (const x of [-3.1, 3.1]) {
+    for (const z of [-3.1, 3.1]) {
+      box(
+        x,
+        2.5,
+        z,
+        .18,
+        5,
+        .18,
+        M.metal
+      );
+    }
+  }
+
+  noteObject(
+    "tower",
+    -1.7,
+    -1,
+    6
+  );
+
+  box(
+    .8,
+    5.55,
+    -1.7,
+    1.3,
+    1.1,
+    .8,
+    M.wood,
+    true
+  );
+
+  interactive(
+    "panorama",
+    "E — установить камеру у ограждения",
+    .8,
+    6.1,
+    -1.1,
+    () => {
+      player.yaw = 0;
+      player.pitch = -.08;
+
+      updateCamera(0);
+
+      resume();
+
+      takePhoto();
+    },
+    [1.8, 1.3, 1.4]
+  );
+
+  interactive(
+    "tower-down",
+    "E — спуститься на крышу",
+    0,
+    5.7,
+    2.8,
+    () => {
+      goTo(
+        "roof",
+        [5, 0, -9.2],
+        Math.PI
+      );
+    },
+    [2.7, 1.5, 1]
+  );
+
+  safeLamp(
+    0,
+    .4,
+    3,
+    5
+  );
+
+  distantLandscape();
+
+  world.custom.fog =
+    fogPlane(-3);
+}
+
+/* =========================================================
+   20. Галерея и останки автора
+========================================================= */
+
+function signNiche(id, x, z, symbol) {
+  box(
+    x,
+    1.3,
+    z,
+    1.5,
+    2.6,
+    .6,
+    M.black,
+    true
+  );
+
+  label(
+    symbol,
+    x,
+    1.6,
+    z + .33,
+    1.2,
+    1
+  );
+
+  interactive(
+    `sign-${id}`,
+    "E — забрать копировальную пластину",
+    x,
+    1.5,
+    z + .7,
+    () => takeSign(id),
+    [1.9, 2.1, 1.2]
+  );
+}
+
+function buildRemains() {
+  const body =
+    new THREE.Group();
+
+  body.position.set(
+    -8.8,
+    .16,
+    -14.2
+  );
+
+  body.rotation.y = .65;
+
+  world.root.add(body);
+
+  box(
+    0,
+    .15,
+    0,
+    .65,
+    .3,
+    1,
+    M.fabric,
+    false,
+    body
+  );
+
+  sphere(
+    0,
+    .2,
+    -.7,
+    .22,
+    M.pale,
+    body
+  );
+
+  for (const side of [-1, 1]) {
+    pipe(
+      [side * .2, .15, .45],
+      [side * .25, .05, 1.25],
+      .08,
+      M.black,
+      body
+    );
+
+    pipe(
+      [side * .3, .18, -.15],
+      [side * .55, .05, .45],
+      .06,
+      M.fabric,
+      body
+    );
+  }
+
+  box(
+    -8,
+    .03,
+    -13.7,
+    .55,
+    .06,
+    .75,
+    M.paper
+  );
+
+  interactive(
+    "author-remains",
+    "E — осмотреть останки и блокнот",
+    -8.4,
+    .65,
+    -13.8,
+    () => {
+      setFlag("authorFound");
+      addNote("last");
+      addEvidence("author");
+
+      autoSave(
+        "Установлено имя автора записей"
+      );
+
+      showDialog({
+        tag: "Сухая ниша",
+        title: "Александр Круглов",
+        text: [
+          "Под стеной лежат останки взрослого человека в выцветшей куртке. Рядом — разбитая зелёная лампа и раскрытый блокнот.",
+          "В прозрачном кармане футляра сохранилась карточка: «Александр Павлович Круглов». Подпись совпадает с подписью на найденных страницах.",
+          ...NOTES.last.text
+        ],
+        choices: [
+          {
+            label: "Забрать последнюю страницу",
+            action: resume
+          }
+        ]
+      });
+    },
+    [2.2, 1.4, 2]
+  );
+}
+
+function buildGallery() {
+  enclosure(
+    24,
+    36,
+    4.2,
+    M.plaster
+  );
+
+  box(
+    0,
+    4.2,
+    0,
+    24,
+    .25,
+    36,
+    M.black
+  );
+
+  for (const x of [-4, 4]) {
+    box(
+      x,
+      1.9,
+      0,
+      .45,
+      3.8,
+      21,
+      M.plaster,
+      true
+    );
+  }
+
+  pipe(
+    [-10, 3.5, -16],
+    [10, 3.5, -16],
+    .13
+  );
+
+  pipe(
+    [-8, 3.6, -16],
+    [-8, 3.6, 16],
+    .09
+  );
+
+  pipe(
+    [8, 3.6, -16],
+    [8, 3.6, 16],
+    .09
+  );
+
+  box(
+    0,
+    .15,
+    16.2,
+    2,
+    .3,
+    1.7,
+    M.rust
+  );
+
+  interactive(
+    "gallery-exit",
+    "E — подняться через люк на крышу",
+    0,
+    1.2,
+    15.2,
+    () => {
+      goTo(
+        "roof",
+        [-8, 0, -2.5],
+        Math.PI
+      );
+    },
+    [2.7, 2.2, 1.6]
+  );
+
+  safeLamp(
+    0,
+    13.5,
+    3
+  );
+
+  noteObject(
+    "watcher",
+    -1.7,
+    12.3
+  );
+
+  noteObject(
+    "gallery",
+    1.6,
+    11.5
+  );
+
+  noteObject(
+    "voice",
+    -9.2,
+    8.8
+  );
+
+  noteObject(
+    "falseWindow",
+    9,
+    8.8
+  );
+
+  signNiche(
+    "lower",
+    -8,
+    -7,
+    "\\ /"
+  );
+
+  signNiche(
+    "hinge",
+    8,
+    -7,
+    "(  )"
+  );
+
+  signNiche(
+    "lock",
+    0,
+    -16.8,
+    "=/="
+  );
+
+  box(
+    -11.65,
+    1.5,
+    1,
+    .08,
+    3,
+    2,
+    M.wood,
+    true
+  );
+
+  interactive(
+    "voice-door",
+    "E — осмотреть глухую дверь",
+    -11.05,
+    1.4,
+    1,
+    inspectVoiceDoor,
+    [1, 2.8, 2.2]
+  );
+
+  box(
+    11.65,
+    1.8,
+    .5,
+    .08,
+    2.3,
+    2.6,
+    M.blue
+  );
+
+  pointLight(
+    10.5,
+    1.8,
+    .5,
+    0xb4cd98,
+    7,
+    8
+  );
+
+  interactive(
+    "false-window",
+    "E — осмотреть освещённое окно",
+    11,
+    1.6,
+    .5,
+    inspectFalseWindow,
+    [1, 2.6, 2.8]
+  );
+
+  box(
+    9.1,
+    .6,
+    -14,
+    1.1,
+    1.2,
+    .8,
+    M.metal,
+    true
+  );
+
+  if (!has("sample")) {
+    const sample = box(
+      9.1,
+      1.35,
+      -14,
+      .5,
+      .23,
+      .35,
+      M.blue
+    );
+
+    const pickup = interactive(
+      "sample",
+      "E — забрать стеклянный футляр",
+      9.1,
+      1.5,
+      -13.5,
+      () => {
+        addItem("sample");
+        addNote("sample");
+
+        sample.visible = false;
+        pickup.enabled = false;
+
+        autoSave(
+          "Сохранён вещественный образец"
+        );
+      }
+    );
+  }
+
+  buildRemains();
+
+  spawnMonster(
+    "watcher",
+    0,
+    -10.5
+  );
+
+  pointLight(
+    0,
+    3.7,
+    -13,
+    0xb3c09b,
+    5,
+    13
+  );
+
+  world.custom.navBounds =
+    [-11, 11, -17, 17];
+}
+
+/* =========================================================
+   21. Сборка мира и безопасные точки автосохранения
+========================================================= */
+
+const LOCATIONS = {
+  room: {
+    title: "Квартира / окно за стеллажом",
+    fog: 0x202a1e,
+    density: .022,
+    ambient: .95,
+    anchor: [0, 0, -3.5],
+    yaw: 0,
+    build: buildRoom
+  },
+
+  yard: {
+    title: "Двор-колодец",
+    fog: 0x283b2b,
+    density: .04,
+    ambient: .85,
+    anchor: [0, 0, 6.4],
+    yaw: Math.PI,
+    build: buildYard
+  },
+
+  roof: {
+    title: "Крыша / долина без солнца",
+    fog: 0x364a38,
+    density: .023,
+    ambient: 1,
+    anchor: [0, 0, 11.5],
+    yaw: 0,
+    build: buildRoof
+  },
+
+  tower: {
+    title: "Наблюдательная вышка",
+    fog: 0x3b4c3d,
+    density: .019,
+    ambient: 1.05,
+    anchor: [0, 5, 1.7],
+    yaw: 0,
+    build: buildTower
+  },
+
+  gallery: {
+    title: "Галерея между этажами",
+    fog: 0x19251a,
+    density: .038,
+    ambient: .65,
+    anchor: [0, 0, 13.5],
+    yaw: 0,
+    build: buildGallery
+  }
+};
+
+function clearWorld() {
+  for (const monster of world.monsters) {
+    audio.disposeEmitter(
+      monster.emitter
+    );
+  }
+
+  const geometries = new Set();
+  const materials = new Set();
+
+  world.root.traverse(object => {
+    if (object.geometry) {
+      geometries.add(object.geometry);
+    }
+
+    if (object.material) {
+      const values =
+        Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+
+      values.forEach(value => {
+        materials.add(value);
+      });
+    }
+  });
+
+  geometries.forEach(value => {
+    value.dispose();
+  });
+
+  materials.forEach(value => {
+    if (sharedMaterials.has(value)) {
+      return;
+    }
+
+    value.userData.ownedTexture?.dispose();
+    value.dispose();
+  });
+
+  world.root.clear();
+
+  world.colliders = [];
+  world.solids = [];
+  world.floors = [];
+  world.interactables = [];
+  world.proxies = [];
+  world.monsters = [];
+  world.safeZones = [];
+  world.giants = [];
+  world.custom = {};
+
+  target = null;
+}
+
+function placePlayer(position, yaw = 0) {
+  player.position.set(...position);
+  player.velocity.set(0, 0, 0);
+
+  player.yaw = yaw;
+  player.pitch = 0;
+  player.grounded = true;
+  player.stepDistance = 0;
+  player.metric = 1;
+
+  updateCamera(0);
+}
+
+function buildCurrentScene() {
+  clearWorld();
+
+  const config =
+    LOCATIONS[state.scene];
+
+  scene.background =
+    new THREE.Color(config.fog);
+
+  scene.fog =
+    new THREE.FogExp2(
+      config.fog,
+      config.density
+    );
+
+  ambient.intensity =
+    config.ambient;
+
+  outsideLight.intensity =
+    state.scene === "gallery"
+      ? .12
+      : .9;
+
+  config.build();
+
+  state.exposure = 0;
+  dangerType = null;
+  dangerRate = 0;
+  worldStatus = "";
+
+  dom.place.textContent =
+    config.title;
+
+  scene.updateMatrixWorld(true);
+
+  updateHud();
+}
+
+function goTo(id, position, yaw = 0) {
+  state.scene = id;
+  state.sceneTime = 0;
+
+  buildCurrentScene();
+  placePlayer(position, yaw);
+
+  autoSave(
+    `Переход: ${LOCATIONS[id].title}`,
+    position,
+    yaw
+  );
+
+  resume();
+}
+
+/* =========================================================
+   22. Автосохранения
+
+   Сбор предмета не перемещает персонажа.
+   Безопасная координата используется только при загрузке.
+========================================================= */
+
+function makeSnapshot(
+  label,
+  position,
+  yaw
+) {
+  const config =
+    LOCATIONS[state.scene];
+
+  return {
+    version: SAVE_VERSION,
+    label,
+    scene: state.scene,
+    time: state.time,
+    flags: clone(state.flags),
+    inventory: [...state.inventory],
+    notes: [...state.notes],
+    photos: clone(state.photos),
+    evidence: [...state.evidence],
+    deaths: state.deaths,
+    position: position
+      ? [...position]
+      : [...config.anchor],
+    yaw: Number.isFinite(yaw)
+      ? yaw
+      : config.yaw
+  };
+}
+
+function autoSave(
+  label,
+  position = null,
+  yaw = null
+) {
+  checkpoint = makeSnapshot(
+    label,
+    position,
+    yaw
+  );
+
+  let persistent = true;
+
+  try {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify(checkpoint)
+    );
+  } catch {
+    persistent = false;
+  }
+
+  dom.autosave.textContent =
+    persistent
+      ? `Автосохранение · ${label}`
+      : `Сохранено в памяти вкладки · ${label}`;
+
+  dom.autosave.style.opacity = "1";
+
+  saveTimer = 4.5;
+}
+
+function readSave() {
+  try {
+    const value =
+      JSON.parse(
+        localStorage.getItem(SAVE_KEY) ||
+        "null"
+      );
+
+    if (
+      !value ||
+      value.version !== SAVE_VERSION ||
+      !SCENE_IDS.includes(value.scene) ||
+      !Array.isArray(value.position) ||
+      value.position.length !== 3 ||
+      !value.position.every(Number.isFinite) ||
+      !Array.isArray(value.notes) ||
+      !Array.isArray(value.inventory) ||
+      !value.flags ||
+      typeof value.flags !== "object"
+    ) {
+      return null;
+    }
+
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function restoreSave() {
+  const saved =
+    checkpoint || readSave();
+
+  if (!saved) {
+    newGame();
+    return;
+  }
+
+  const learnedNotes =
+    [...state.notes];
+
+  const deaths =
+    state.deaths;
+
+  state.scene = saved.scene;
+  state.time = saved.time || 0;
+  state.sceneTime = 0;
+  state.flags = clone(saved.flags);
+  state.inventory = [...saved.inventory];
+
+  state.notes = [
+    ...new Set([
+      ...saved.notes,
+      ...learnedNotes
+    ])
+  ];
+
+  state.photos =
+    clone(saved.photos || []);
+
+  state.evidence =
+    [...(saved.evidence || [])];
+
+  state.deaths = Math.max(
+    deaths,
+    saved.deaths || 0
+  );
+
+  state.stamina = 1;
+  state.exposure = 0;
+  state.flashReadyAt = state.time;
+
+  checkpoint = clone(saved);
+
+  buildCurrentScene();
+
+  placePlayer(
+    saved.position,
+    saved.yaw || 0
+  );
+
+  resume();
+}
+
+function newGame() {
+  state.scene = "room";
+  state.time = 0;
+  state.sceneTime = 0;
+  state.flags = {};
+  state.inventory = ["torch"];
+  state.notes = [];
+  state.photos = [];
+  state.evidence = [];
+  state.stamina = 1;
+  state.exposure = 0;
+  state.flashReadyAt = 0;
+  state.deaths = 0;
+
+  checkpoint = null;
+
+  buildCurrentScene();
+
+  placePlayer(
+    [0, 0, -3.5],
+    0
+  );
+
+  autoSave(
+    "Обнаружено окно"
+  );
+
+  resume();
+}
+
+/* =========================================================
+   23. Окно и основные сюжетные действия
+========================================================= */
+
+function useWindow() {
+  if (flag("sealed")) {
+    endingChoice();
+    return;
+  }
+
+  if (
+    flag("returned") &&
+    allSigns()
+  ) {
+    sealDialog();
+    return;
+  }
+
+  if (flag("returned")) {
+    showDialog({
+      tag: "Закрытая створка",
+      title: "Не хватает копировальных пластин",
+      text: [
+        "На стекле медленно смещается тень. Наружная ручка при этом остаётся неподвижной.",
+        "В найденной схеме указаны три части защиты. Собран ещё не весь комплект.",
+        "Верёвка по-прежнему закреплена внутри комнаты."
+      ],
+      choices: [
+        {
+          label: "Снова спуститься во двор",
+          action: () => {
+            goTo(
+              "yard",
+              [0, 0, 6.4],
+              Math.PI
+            );
+          }
+        },
+        {
+          label: "Отойти от окна",
+          action: resume
+        }
+      ]
+    });
+
+    return;
+  }
+
+  showDialog({
+    tag: "Несущая стена",
+    title: "Двор без входа",
+    text: [
+      "При открытии створки шум дождя не усиливается. Вместо него из проёма тянется сухой холод.",
+      "Внизу видна каменная площадка. Скобы на дальней стене ведут к крыше.",
+      "Верёвка закреплена на двух опорах. Узлы выдерживают проверочную нагрузку."
+    ],
+    choices: [
+      {
+        label: "Спуститься по верёвке",
+        action: () => {
+          addItem("rope");
+          setFlag("entered");
+
+          goTo(
+            "yard",
+            [0, 0, 6.4],
+            Math.PI
+          );
+        }
+      },
+      {
+        label: "Прочитать лист за рамой",
+        action: () => readNote("warning")
+      },
+      {
+        label: "Закрыть створку и отойти",
+        action: resume
+      }
+    ]
+  });
+}
+
+function returnHome() {
+  if (
+    state.exposure > .72
+  ) {
+    notify(
+      "Верёвка натянута снизу. Сначала нужна вспышка."
+    );
+
+    return;
+  }
+
+  if (isNight()) {
+    setFlag("returned");
+  }
+
+  goTo(
+    "room",
+    [0, 0, -5.3],
+    0
+  );
+
+  if (isNight()) {
+    showDialog({
+      tag: "Квартира",
+      title: "Створка закрылась",
+      text: [
+        "Обычная комната осталась на месте: тёплая лампа, кружка на столе, дождь за уличным окном.",
+        "На подоконнике лежат копировальные пластины. За чужим стеклом медленно поднимается туман.",
+        "Из записей Круглова: основание, петля, запор. Поле под последним знаком должно остаться пустым."
+      ],
+      choices: [
+        {
+          label: allSigns()
+            ? "Восстановить защиту"
+            : "Проверить найденные предметы",
+          action: allSigns()
+            ? sealDialog
+            : resume
+        }
+      ]
+    });
+  }
+}
+
+function takeEquipment() {
+  if (
+    has("camera") &&
+    has("compass")
+  ) {
+    readNote("return");
+    return;
+  }
+
+  addItem("camera");
+  addItem("compass");
+
+  addNote("equipment");
+  addNote("compass");
+
+  autoSave(
+    "Найдены камера и компас"
+  );
+
+  showDialog({
+    tag: NOTES.equipment.source,
+    title: NOTES.equipment.title,
+    text: [
+      ...NOTES.equipment.text,
+      "Под вкладышем лежит ещё одна страница с рисунком компаса."
+    ],
+    choices: [
+      {
+        label: "Прочитать страницу о компасе",
+        action: () => readNote("compass")
+      },
+      {
+        label: "Закрыть ящик",
+        action: resume
+      }
+    ]
+  });
+}
+
+function useHatch() {
+  if (!flag("panorama")) {
+    showDialog({
+      tag: "Служебный люк",
+      title: "Схема под ржавой крышкой",
+      text: [
+        "Под ручкой приклеен рисунок вышки. Над площадкой изображена камера.",
+        "На обороте карандашом: «Прежде чем лезть вниз, посмотри, что стоит вокруг дома».",
+        "Из щели люка доносится далёкий звук воды."
+      ],
+      choices: [
+        {
+          label: "Вернуться к вышке",
+          action: resume
+        }
+      ]
+    });
+
+    return;
+  }
+
+  showDialog({
+    tag: "Под кровлю",
+    title: "Короткая лестница",
+    text: [
+      "За железной крышкой обнаруживается оштукатуренный коридор. Он значительно выше пространства под кровлей.",
+      "На стене у лестницы приколота страница из того же блокнота.",
+      "Внизу горит зелёная лампа."
+    ],
+    choices: [
+      {
+        label: "Спуститься в галерею",
+        action: () => {
+          goTo(
+            "gallery",
+            [0, 0, 13.5],
+            0
+          );
+        }
+      },
+      {
+        label: "Остаться на крыше",
+        action: resume
+      }
+    ]
+  });
+}
+
+function takeSign(id) {
+  if (has(id)) {
+    readNote(id);
+    return;
+  }
+
+  addItem(id);
+  addNote(id);
+
+  autoSave(
+    `Найдена пластина: ${ITEMS[id].title}`
+  );
+
+  showDialog({
+    tag: NOTES[id].source,
+    title: NOTES[id].title,
+    text: NOTES[id].text,
+    choices: [
+      {
+        label: allSigns()
+          ? "Все пластины собраны. Вернуться к лестнице"
+          : "Забрать пластину",
+        action: resume
+      }
+    ]
+  });
+}
+
+function inspectVoiceDoor() {
+  addNote("voice");
+
+  showDialog({
+    tag: "Глухая дверь",
+    title: "Голос за штукатуркой",
+    text: [
+      ...NOTES.voice.text,
+      "За дверью слышится короткий кашель. Затем ручка поворачивается вниз, хотя с этой стороны она не движется."
+    ],
+    choices: [
+      {
+        label: "Не отвечать и отойти",
+        action: resume
+      },
+      {
+        label: "Потянуть дверь — опасно",
+        danger: true,
+        action: () => die("door")
+      }
+    ]
+  });
+}
+
+function inspectFalseWindow() {
+  addNote("falseWindow");
+
+  showDialog({
+    tag: "Светящаяся ниша",
+    title: "Комната по другую сторону",
+    text: NOTES.falseWindow.text,
+    choices: [
+      {
+        label: "Отойти к настоящей лестнице",
+        action: resume
+      },
+      {
+        label: "Перелезть в окно — опасно",
+        danger: true,
+        action: () => die("falseWindow")
+      }
+    ]
+  });
+}
+
+/* =========================================================
+   24. Восстановление рамы
+========================================================= */
+
+const SEAL_ORDER = [
+  "lower",
+  "hinge",
+  "lock"
+];
+
+const SEAL_LABELS = {
+  lower: "Основание — расходящиеся линии",
+  hinge: "Петля — разомкнутый круг",
+  lock: "Запор — перечёркнутая ступень"
+};
+
+function sealDialog() {
+  if (flag("sealed")) {
+    endingChoice();
+    return;
+  }
+
+  const step =
+    Number(flag("sealStep") || 0);
+
+  const errors =
+    Number(flag("sealErrors") || 0);
+
+  showDialog({
+    tag: `Рама / часть ${step + 1} из 3`,
+    title:
+      step === 0
+        ? "Три копировальные пластины"
+        : step === 1
+          ? "Нижняя опора закреплена"
+          : "Остался запор",
+    text: [
+      step === 0
+        ? "На дереве сохранились остатки старых насечек. К ним подходят найденные копии."
+        : step === 1
+          ? "Подоконник перестал уходить вглубь стены. Створка ещё дрожит возле петель."
+          : "Круг у петель совпал со старой разметкой. За стеклом перестали двигаться тени.",
+      "На обороте пластин повторяется порядок: основание, петля, запор.",
+      `Повреждений соединения: ${errors} из 3.`
+    ],
+    choices: [
+      ...SEAL_ORDER.map(id => ({
+        label: SEAL_LABELS[id],
+        action: () => applySeal(id)
+      })),
+      {
+        label: "Отойти и перечитать записи",
+        action: resume
+      },
+      {
+        label: "Вписать адрес в пустое поле — опасно",
+        danger: true,
+        action: () => die("address")
+      }
+    ]
+  });
+}
+
+function applySeal(id) {
+  const step =
+    Number(flag("sealStep") || 0);
+
+  if (
+    SEAL_ORDER[step] !== id
+  ) {
+    const errors =
+      Number(flag("sealErrors") || 0) + 1;
+
+    setFlag("sealErrors", errors);
+    setFlag("sealStep", 0);
+
+    audio.knock({
+      x: 0,
+      y: 2,
+      z: -8
+    });
+
+    if (errors >= 3) {
+      die("seal");
+      return;
+    }
+
+    showDialog({
+      tag: "Соединение повреждено",
+      title: "Линии расходятся",
+      text: [
+        "Свежий отпечаток уходит под стекло и не совпадает с прежней разметкой.",
+        "В щели появляется холодный воздух. Наружная ручка медленно поворачивается.",
+        "На пластинах указан порядок: основание, петля, запор."
+      ],
+      choices: [
+        {
+          label: "Начать последовательность заново",
+          action: sealDialog
+        }
+      ]
+    });
+
+    return;
+  }
+
+  const next = step + 1;
+
+  setFlag("sealStep", next);
+
+  audio.tone(
+    230 + next * 95,
+    .25,
+    .075
+  );
+
+  if (next < 3) {
+    autoSave(
+      `Восстановлена часть рамы: ${next}/3`
+    );
+
+    sealDialog();
+
+    return;
+  }
+
+  setFlag("sealed");
+
+  if (world.custom.outsideFigure) {
+    world.custom.outsideFigure.group.visible =
+      false;
+  }
+
+  autoSave(
+    "Переход запечатан"
+  );
+
+  endingChoice();
+}
+
+function endingChoice() {
+  showDialog({
+    tag: "Защита восстановлена",
+    title: "Ручка перестала двигаться",
+    text: [
+      "Три группы линий совпали со старыми насечками. За стеклом снова стоит неподвижный дневной свет.",
+      "Пустое поле под запором осталось пустым.",
+      "На столе лежат страницы Александра Круглова. Последняя из них расправляется медленнее остальных: бумага отсырела у края."
+    ],
+    choices: [
+      {
+        label: "Закрыть ставню и сохранить найденное",
+        action: () => {
+          const proof =
+            has("sample") &&
+            state.evidence.includes("panorama") &&
+            state.evidence.includes("creature");
+
+          finish(
+            proof
+              ? "evidence"
+              : "escape"
+          );
+        }
+      },
+      {
+        label: "Оставить постоянный пост наблюдения",
+        action: () => finish("keeper")
+      },
+      {
+        label: "Пока остаться в комнате",
+        action: resume
+      }
+    ]
+  });
+}
+
+/* =========================================================
+   25. Камера и вспышка
+========================================================= */
+
+function takePhoto() {
+  if (
+    mode !== "play" ||
+    !has("camera")
+  ) {
+    return;
+  }
+
+  if (
+    state.time <
+    state.flashReadyAt
+  ) {
+    notify(
+      "Вспышка набирает заряд.",
+      2
+    );
+
+    return;
+  }
+
+  state.flashReadyAt =
+    state.time + FLASH_DELAY;
+
+  audio.shutter();
+
+  flashTimer =
+    state.lowFx ? .05 : .17;
+
+  dom.flash.style.opacity =
+    state.lowFx ? ".1" : ".55";
+
+  scene.updateMatrixWorld(true);
+
+  for (const monster of world.monsters) {
+    monster.revealedUntil =
+      state.time + 6;
+
+    const point =
+      monster.root.position.clone();
+
+    point.y =
+      monster.type === "crawler"
+        ? .8
+        : 2;
+
+    const distance =
+      distance2D(
+        monster.root.position,
+        player.position
+      );
+
+    if (
+      distance < 17 &&
+      clearSight(point, 18)
+    ) {
+      monster.stunnedUntil =
+        state.time +
+        (
+          monster.type === "watcher"
+            ? 1.9
+            : 2.5
+        );
+    }
+
+    if (
+      lookingAt(point, .35, 18)
+    ) {
+      addEvidence("creature");
+    }
+
+    monster.root.visible = true;
+    monster.model.skin.opacity = 1;
+  }
+
+  for (const giant of world.giants) {
+    giant.skin.opacity = 1;
+  }
+
+  world.custom.columns?.forEach(column => {
+    column.visible = true;
+  });
+
+  renderer.render(
+    scene,
+    camera
+  );
+
+  const canvas =
+    document.createElement("canvas");
+
+  canvas.width = 640;
+  canvas.height = 360;
+
+  const context =
+    canvas.getContext("2d");
+
+  context.drawImage(
+    renderer.domElement,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  context.fillStyle =
+    "rgba(18, 32, 20, .14)";
+
+  context.fillRect(
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  const photo = {
+    title:
+      LOCATIONS[state.scene].title +
+      " / " +
+      formatTime(state.time),
+    text: [
+      "Снимок с камеры Круглова.",
+      "На фотографии проявляются контуры, скрытые местным освещением."
+    ],
+    image: canvas.toDataURL(
+      "image/jpeg",
+      .7
+    )
+  };
+
+  state.photos.push(photo);
+
+  if (
+    state.photos.length >
+    MAX_PHOTOS
+  ) {
+    state.photos.shift();
+  }
+
+  $("previewImage").src =
+    photo.image;
+
+  $("previewCaption").textContent =
+    photo.title;
+
+  dom.preview.classList.remove("hidden");
+
+  previewTimer = 6;
+
+  if (
+    state.scene === "tower" &&
+    !flag("panorama")
+  ) {
+    setFlag("panorama");
+    setFlag("nightAt", state.time);
+
+    addEvidence("panorama");
+    addNote("photograph");
+    addNote("pursuer");
+
+    autoSave(
+      "Проявлены фигуры в долине"
+    );
+
+    showDialog({
+      tag: "Снимок / страница у камеры",
+      title: "Небо опирается на руки",
+      photo: photo.image,
+      text: [
+        "На фотографии между скалами стоят высокие фигуры. Одна находится у самой стены дома.",
+        "Рядом с креплением камеры обнаруживается лист из блокнота Круглова.",
+        ...NOTES.photograph.text
+      ],
+      choices: [
+        {
+          label: "Убрать снимок и спуститься",
+          action: resume
+        }
+      ]
+    });
+  }
+
+  for (const giant of world.giants) {
+    giant.skin.opacity =
+      isNight() ? .1 : .025;
+  }
+
+  world.custom.columns?.forEach(column => {
+    column.visible = isNight();
+  });
+}
+
+/* =========================================================
+   26. Движение персонажа
+========================================================= */
+
+function metricFactor(forward, dt) {
+  let desired = 1;
+
+  const home =
+    world.custom.home;
+
+  if (
+    state.scene === "roof" &&
+    isNight() &&
+    home &&
+    !keys.has("KeyQ")
+  ) {
+    const delta =
+      home.clone().sub(
+        player.position
+      );
+
+    const distance =
+      delta.length();
+
+    delta.normalize();
+
+    camera.getWorldDirection(
+      forwardVector
+    );
+
+    const facingHome =
+      forwardVector.dot(delta) > .73;
+
+    if (
+      facingHome &&
+      forward > 0 &&
+      distance > 3.5
+    ) {
+      desired =
+        player.running ? .23 : .45;
+    }
+  }
+
+  player.metric = damp(
+    player.metric,
+    desired,
+    5,
+    dt
+  );
+
+  return player.metric;
+}
+
+function updatePlayer(dt) {
+  const forward =
+    Number(
+      keys.has("KeyW") ||
+      keys.has("ArrowUp")
+    ) -
+    Number(
+      keys.has("KeyS") ||
+      keys.has("ArrowDown")
+    );
+
+  const strafe =
+    Number(
+      keys.has("KeyD") ||
+      keys.has("ArrowRight")
+    ) -
+    Number(
+      keys.has("KeyA") ||
+      keys.has("ArrowLeft")
+    );
+
+  const moving =
+    forward !== 0 ||
+    strafe !== 0;
+
+  player.quiet =
+    keys.has("KeyX");
+
+  const compassHeld =
+    has("compass") &&
+    keys.has("KeyQ");
+
+  player.running =
+    moving &&
+    !player.quiet &&
+    !compassHeld &&
+    (
+      keys.has("ShiftLeft") ||
+      keys.has("ShiftRight")
+    ) &&
+    state.stamina > .06 &&
+    player.grounded;
+
+  if (player.running) {
+    state.stamina = Math.max(
+      0,
+      state.stamina - dt * .18
+    );
+  } else {
+    state.stamina = Math.min(
+      1,
+      state.stamina + dt * .15
+    );
+  }
+
+  const speed =
+    player.quiet ? 1.75 :
+    compassHeld ? 2.95 :
+    player.running ? 5.95 :
+    3.4;
+
+  let inputX = strafe;
+  let inputZ = -forward;
+
+  const inputLength =
+    Math.hypot(
+      inputX,
+      inputZ
+    );
+
+  if (inputLength > 0) {
+    inputX /= inputLength;
+    inputZ /= inputLength;
+  }
+
+  const metric =
+    metricFactor(
+      forward,
+      dt
+    );
+
+  const sine =
+    Math.sin(player.yaw);
+
+  const cosine =
+    Math.cos(player.yaw);
+
+  const desiredX =
+    (
+      inputX * cosine +
+      inputZ * sine
+    ) * speed * metric;
+
+  const desiredZ =
+    (
+      -inputX * sine +
+      inputZ * cosine
+    ) * speed * metric;
+
+  player.velocity.x = damp(
+    player.velocity.x,
+    desiredX,
+    13,
+    dt
+  );
+
+  player.velocity.z = damp(
+    player.velocity.z,
+    desiredZ,
+    13,
+    dt
+  );
+
+  const oldX =
+    player.position.x;
+
+  const oldZ =
+    player.position.z;
+
+  const nextX =
+    oldX +
+    player.velocity.x * dt;
+
+  if (
+    !blocked(
+      nextX,
+      player.position.z
+    )
+  ) {
+    player.position.x =
+      nextX;
+  } else {
+    player.velocity.x = 0;
+  }
+
+  const nextZ =
+    oldZ +
+    player.velocity.z * dt;
+
+  if (
+    !blocked(
+      player.position.x,
+      nextZ
+    )
+  ) {
+    player.position.z =
+      nextZ;
+  } else {
+    player.velocity.z = 0;
+  }
+
+  const ground =
+    groundAt(
+      player.position.x,
+      player.position.z,
+      player.position.y
+    );
+
+  if (
+    player.position.y > ground + .02 ||
+    player.velocity.y > 0
+  ) {
+    player.grounded = false;
+    player.velocity.y -= 16 * dt;
+    player.position.y +=
+      player.velocity.y * dt;
+
+    if (
+      player.position.y <= ground &&
+      player.velocity.y <= 0
+    ) {
+      player.position.y = ground;
+      player.velocity.y = 0;
+      player.grounded = true;
+
+      audio.noise(
+        .07,
+        .07,
+        400
+      );
+    }
+  } else {
+    player.position.y = ground;
+    player.velocity.y = 0;
+    player.grounded = true;
+  }
+
+  if (
+    player.position.y < -8
+  ) {
+    die("fall");
+    return;
+  }
+
+  const distance =
+    Math.hypot(
+      player.position.x - oldX,
+      player.position.z - oldZ
+    );
+
+  player.stepDistance += distance;
+
+  const stepLength =
+    player.running ? 1.65 : 1.2;
+
+  if (
+    player.grounded &&
+    player.stepDistance > stepLength
+  ) {
+    player.stepDistance = 0;
+    audio.footstep();
+  }
+
+  if (
+    moving &&
+    player.grounded
+  ) {
+    player.bob +=
+      dt *
+      (
+        player.running ? 12 : 8
+      );
+  }
+
+  const bob =
+    state.lowFx ||
+    !moving ||
+    !player.grounded
+      ? 0
+      : Math.sin(
+          player.bob
+        ) * .023;
+
+  updateCamera(bob);
+}
+
+function updateCamera(bob) {
+  camera.position.set(
+    player.position.x,
+    player.position.y +
+      EYE_HEIGHT +
+      bob -
+      (
+        player.quiet ? .17 : 0
+      ),
+    player.position.z
+  );
+
+  camera.rotation.y =
+    player.yaw;
+
+  camera.rotation.x =
+    player.pitch;
+
+  torch.visible =
+    state.torch;
+
+  camera.updateMatrixWorld(true);
+}
+
+/* =========================================================
+   27. Более быстрые противники
+========================================================= */
+
+function updateMonsters(dt) {
+  for (const monster of world.monsters) {
+    const root =
+      monster.root;
+
+    const distance =
+      distance2D(
+        root.position,
+        player.position
+      );
+
+    const point =
+      root.position.clone();
+
+    point.y =
+      monster.type === "crawler"
+        ? .8
+        : 2;
+
+    const observed =
+      lookingAt(
+        point,
+        .64,
+        26
+      );
+
+    const illuminated =
+      state.torch &&
+      lookingAt(
+        point,
+        .88,
+        18
+      );
+
+    const stunned =
+      state.time <
+      monster.stunnedUntil;
+
+    monster.active =
+      monster.type === "watcher" ||
+      isNight();
+
+    const revealed =
+      state.time <
+      monster.revealedUntil;
+
+    root.visible =
+      monster.type === "watcher" ||
+      isNight() ||
+      revealed ||
+      distance < 5;
+
+    monster.model.skin.opacity =
+      revealed ? 1 :
+      monster.type === "watcher" ? .95 :
+      distance < 7 ? .85 :
+      .36;
+
+    let speed = 0;
+
+    if (
+      monster.active &&
+      !stunned
+    ) {
+      if (
+        monster.type === "watcher"
+      ) {
+        speed =
+          observed
+            ? 0
+            : allSigns()
+              ? 5.2
+              : 4.7;
+      } else if (
+        monster.type === "crawler"
+      ) {
+        speed =
+          illuminated
+            ? .75
+            : 2.9;
+      } else {
+        speed =
+          illuminated ? .7 :
+          player.running ? 3.5 :
+          player.quiet ? 1.7 :
+          2.55;
+      }
+    }
+
+    let destination =
+      player.position;
+
+    if (
+      monster.type === "wader" &&
+      player.quiet &&
+      distance > 10
+    ) {
+      if (
+        state.time >
+        monster.wanderAt
+      ) {
+        monster.wanderAt =
+          state.time + 4;
+
+        monster.destination = {
+          x:
+            root.position.x +
+            Math.sin(state.time) * 4,
+          z:
+            root.position.z +
+            Math.cos(state.time) * 4
+        };
+      }
+
+      destination =
+        monster.destination;
+    }
+
+    if (
+      speed > 0 &&
+      state.time >
+      monster.repathAt
+    ) {
+      monster.repathAt =
+        state.time + .4;
+
+      monster.path =
+        findPath(
+          root.position,
+          destination
+        );
+    }
+
+    let next =
+      monster.path[0];
+
+    while (
+      next &&
+      Math.hypot(
+        root.position.x - next.x,
+        root.position.z - next.z
+      ) < .22
+    ) {
+      monster.path.shift();
+      next = monster.path[0];
+    }
+
+    if (
+      !next &&
+      distance < 2.5
+    ) {
+      next = {
+        x: destination.x,
+        z: destination.z
+      };
+    }
+
+    monster.moving =
+      false;
+
+    if (
+      next &&
+      speed > 0
+    ) {
+      const dx =
+        next.x - root.position.x;
+
+      const dz =
+        next.z - root.position.z;
+
+      const length =
+        Math.hypot(dx, dz);
+
+      const amount =
+        Math.min(
+          length,
+          speed * dt
+        );
+
+      const x =
+        root.position.x +
+        dx / Math.max(.001, length) *
+        amount;
+
+      const z =
+        root.position.z +
+        dz / Math.max(.001, length) *
+        amount;
+
+      const candidate = {
+        x,
+        y: 0,
+        z
+      };
+
+      if (
+        !protectedAt(
+          candidate,
+          .18
+        ) &&
+        !blocked(
+          x,
+          z,
+          .3,
+          0,
+          2.8
+        )
+      ) {
+        root.position.x = x;
+        root.position.z = z;
+        monster.moving = true;
+      }
+    }
+
+    root.rotation.y =
+      Math.atan2(
+        player.position.x -
+          root.position.x,
+        player.position.z -
+          root.position.z
+      );
+
+    monster.model.limbs.forEach(
+      (limb, index) => {
+        limb.rotation.z =
+          Math.sin(
+            state.time *
+              (
+                monster.moving ? 6 : .45
+              ) +
+            index * 1.8
+          ) *
+          (
+            monster.moving ? .22 : .025
+          );
+      }
+    );
+
+    monster.model.head.rotation.z =
+      Math.sin(
+        state.time * .6
+      ) * .14;
+
+    if (
+      monster.active &&
+      !stunned &&
+      !protectedAt(
+        player.position
+      ) &&
+      distance < .95
+    ) {
+      danger(
+        monster.type,
+        monster.type === "watcher"
+          ? 1.8
+          : 1.5
+      );
+    }
+  }
+}
+
+/* =========================================================
+   28. Ночь, прилив и события
+========================================================= */
+
+function updateOutdoor(dt) {
+  const age =
+    nightAge();
+
+  const progress =
+    isNight()
+      ? clamp(
+          age / 100,
+          0,
+          1
+        )
+      : 0;
+
+  const color =
+    new THREE.Color(
+      LOCATIONS[state.scene].fog
+    );
+
+  color.lerp(
+    new THREE.Color(0x1b221b),
+    progress
+  );
+
+  scene.background.copy(color);
+  scene.fog.color.copy(color);
+
+  ambient.intensity =
+    LOCATIONS[state.scene].ambient *
+    lerp(
+      1,
+      .43,
+      progress
+    );
+
+  outsideLight.color.set(
+    isNight()
+      ? 0x997474
+      : 0xb2c4b0
+  );
+
+  outsideLight.intensity =
+    lerp(
+      .9,
+      .25,
+      progress
+    );
+
+  const fog =
+    world.custom.fog;
+
+  if (fog) {
+    let height =
+      -3;
+
+    if (isNight()) {
+      height =
+        lerp(
+          -2,
+          .6,
+          progress
+        ) +
+        Math.sin(age * .22) * .16;
+    }
+
+    if (
+      state.scene === "yard"
+    ) {
+      height =
+        isNight()
+          ? .3 +
+            Math.sin(age * .3) * .18
+          : -1;
+    }
+
+    fog.position.y = damp(
+      fog.position.y,
+      height,
+      1.2,
+      dt
+    );
+
+    fog.material.opacity =
+      isNight() ? .28 : .12;
+
+    if (
+      isNight() &&
+      state.scene === "roof" &&
+      fog.position.y >
+        player.position.y + .08 &&
+      !protectedAt(
+        player.position
+      )
+    ) {
+      danger(
+        "fog",
+        .19
+      );
+    }
+
+    if (
+      isNight() &&
+      state.scene === "yard" &&
+      !protectedAt(
+        player.position
+      )
+    ) {
+      danger(
+        "fog",
+        .1
+      );
+    }
+  }
+
+  world.giants.forEach(
+    (model, index) => {
+      model.skin.opacity =
+        isNight()
+          ? .1 +
+            Math.sin(
+              state.time * .1 +
+              index
+            ) * .02
+          : .025;
+
+      model.head.rotation.z =
+        Math.sin(
+          state.time * .08 +
+          index
+        ) * .12;
+    }
+  );
+
+  world.custom.columns?.forEach(column => {
+    column.visible = isNight();
+  });
+
+  if (
+    isNight() &&
+    age > 20 &&
+    !flag("nightKnock")
+  ) {
+    setFlag("nightKnock");
+
+    audio.knock({
+      x: 0,
+      y: -1,
+      z: 15
+    });
+
+    subtitle(
+      "[Под кровлей] Три глухих удара."
+    );
+  }
+
+  if (
+    isNight() &&
+    age > 55 &&
+    !flag("shadowEvent")
+  ) {
+    setFlag("shadowEvent");
+
+    subtitle(
+      "Все появившиеся тени направлены к колодцу."
+    );
+  }
+
+  if (
+    state.scene === "roof"
+  ) {
+    worldStatus =
+      !isNight()
+        ? "Свет без солнца. Тени отсутствуют."
+        : protectedAt(player.position)
+          ? "Зелёный свет удерживает прилив."
+          : player.metric < .7
+            ? "Путь растягивается · Q — компас."
+            : progress < .8
+              ? "Прилив поднимается к кровле."
+              : "Туман на крыше. Лампы остаются сухими.";
+  }
+
+  if (
+    state.scene === "tower"
+  ) {
+    worldStatus =
+      isNight()
+        ? "Под площадкой движутся фигуры."
+        : "Камера готова к панораме.";
+  }
+
+  if (
+    state.scene === "yard"
+  ) {
+    worldStatus =
+      isNight()
+        ? "Верёвка у окна. Вспышка задерживает существо."
+        : "Скобы ведут на крышу.";
+  }
+}
+
+function updateGallery() {
+  worldStatus =
+    protectedAt(player.position)
+      ? "Освещённый круг защищён."
+      : "Фигура движется вне поля зрения.";
+
+  if (
+    state.sceneTime > 16 &&
+    !flag("voiceEvent")
+  ) {
+    setFlag("voiceEvent");
+
+    audio.whisper({
+      x: -11,
+      y: 1.5,
+      z: 1
+    });
+
+    subtitle(
+      "[За стеной, чужим голосом] «Я оставил свет на кухне»."
+    );
+  }
+
+  if (
+    allSigns() &&
+    !flag("allSignsEvent")
+  ) {
+    setFlag("allSignsEvent");
+
+    audio.scrape({
+      x: 0,
+      y: 3.5,
+      z: 12
+    });
+
+    subtitle(
+      "[Над лестницей] Медленный скрежет металла."
+    );
+  }
+}
+
+function updateRoom(dt) {
+  worldStatus =
+    flag("sealed")
+      ? "Переход закреплён."
+      : flag("returned")
+        ? "Створка закрыта. Разметка ещё не восстановлена."
+        : "Дождь за уличным окном.";
+
+  world.custom.rainLines?.forEach(
+    (line, index) => {
+      line.position.y -=
+        dt * (
+          .3 + index % 3 * .1
+        );
+
+      if (
+        line.position.y < 1.2
+      ) {
+        line.position.y =
+          2.7;
+      }
+    }
+  );
+
+  if (
+    flag("returned") &&
+    !flag("sealed") &&
+    state.sceneTime > 8 &&
+    !flag("roomKnock")
+  ) {
+    setFlag("roomKnock");
+
+    audio.knock({
+      x: 0,
+      y: 2,
+      z: -8
+    });
+
+    subtitle(
+      "[За закрытой створкой] Три проверочных удара."
+    );
+  }
+
+  const figure =
+    world.custom.outsideFigure;
+
+  if (
+    figure &&
+    !flag("sealed")
+  ) {
+    figure.head.rotation.z =
+      Math.sin(
+        state.time * .35
+      ) * .2;
+  }
+}
+
+function updateWorld(dt) {
+  dangerType = null;
+  dangerRate = 0;
+
+  if (
+    state.scene === "yard" ||
+    state.scene === "roof" ||
+    state.scene === "tower"
+  ) {
+    updateOutdoor(dt);
+  }
+
+  if (
+    state.scene === "gallery"
+  ) {
+    updateGallery();
+  }
+
+  if (
+    state.scene === "room"
+  ) {
+    updateRoom(dt);
+  }
+
+  scene.updateMatrixWorld(true);
+
+  updateMonsters(dt);
+
+  if (dangerRate > 0) {
+    state.exposure +=
+      dangerRate * dt;
+  } else {
+    state.exposure -=
+      .55 * dt;
+  }
+
+  state.exposure = clamp(
+    state.exposure,
+    0,
+    1
+  );
+
+  if (
+    state.exposure >= 1 &&
+    dangerType
+  ) {
+    die(dangerType);
+  }
+}
+
+/* =========================================================
+   29. Управление интерфейсом
+========================================================= */
+
+function hideOverlays() {
+  overlays.forEach(element => {
+    element.classList.add("hidden");
+  });
+}
+
+function releaseMouse() {
+  keys.clear();
+
+  if (
+    document.pointerLockElement ===
+    dom.canvas
+  ) {
+    document.exitPointerLock();
+  }
+}
+
+function lockMouse() {
+  try {
+    const request =
+      dom.canvas.requestPointerLock();
+
+    if (
+      request &&
+      typeof request.catch === "function"
+    ) {
+      request.catch(() => {
+        if (mode === "play") {
+          openPause();
+        }
+      });
+    }
+  } catch {
+    openPause();
+  }
+}
+
+function resume() {
+  hideOverlays();
+
+  mode = "play";
+
+  dom.hud.classList.remove("hidden");
+
+  keys.clear();
+
+  audio.start();
+  lockMouse();
+}
+
+function openPause() {
+  if (
+    mode === "start" ||
+    mode === "death" ||
+    mode === "ending"
+  ) {
+    return;
+  }
+
+  mode = "pause";
+
+  hideOverlays();
+
+  $("pause").classList.remove("hidden");
+
+  releaseMouse();
+}
+
+function showDialog(data) {
+  mode = "dialog";
+
+  hideOverlays();
+
+  $("dialogTag").textContent =
+    data.tag || "Осмотр";
+
+  $("dialogTitle").textContent =
+    data.title;
+
+  paragraphs(
+    $("dialogText"),
+    data.text
+  );
+
+  const image =
+    $("dialogPhoto");
+
+  image.classList.toggle(
+    "hidden",
+    !data.photo
+  );
+
+  if (data.photo) {
+    image.src = data.photo;
+  }
+
+  const buttons =
+    $("dialogButtons");
+
+  buttons.replaceChildren();
+
+  for (const choice of data.choices) {
+    const button =
+      document.createElement("button");
+
+    button.textContent =
+      choice.label;
+
+    button.classList.toggle(
+      "danger",
+      Boolean(choice.danger)
+    );
+
+    button.disabled =
+      Boolean(choice.disabled);
+
+    button.addEventListener(
+      "click",
+      choice.action
+    );
+
+    buttons.append(button);
+  }
+
+  $("dialog").classList.remove("hidden");
+
+  releaseMouse();
+
+  queueMicrotask(() => {
+    buttons.querySelector(
+      "button:not(:disabled)"
+    )?.focus();
+  });
+}
+
+function openBook(tab = "notes") {
+  if (mode !== "book") {
+    bookReturn = mode;
+  }
+
+  bookTab = tab;
+  mode = "book";
+
+  hideOverlays();
+
+  $("book").classList.remove("hidden");
+
+  releaseMouse();
+  renderBook();
+}
+
+function renderBook(selected = null) {
+  const list =
+    $("bookList");
+
+  list.replaceChildren();
+
+  $("bookImage").classList.add("hidden");
+
+  $("notesTab").classList.toggle(
+    "selected",
+    bookTab === "notes"
+  );
+
+  $("itemsTab").classList.toggle(
+    "selected",
+    bookTab === "items"
+  );
+
+  $("photosTab").classList.toggle(
+    "selected",
+    bookTab === "photos"
+  );
+
+  let entries;
+
+  if (bookTab === "notes") {
+    entries = state.notes
+      .filter(id => NOTES[id])
+      .map(id => ({
+        id,
+        title: NOTES[id].title,
+        tag: NOTES[id].source,
+        text: NOTES[id].text
+      }));
+  } else if (bookTab === "items") {
+    entries = state.inventory
+      .filter(id => ITEMS[id])
+      .map(id => ({
+        id,
+        title: ITEMS[id].title,
+        tag: "Предмет",
+        text: ITEMS[id].text
+      }));
+  } else {
+    entries = state.photos.map(
+      (photo, index) => ({
+        id: String(index),
+        title: photo.title,
+        tag: "Фотография",
+        text: photo.text,
+        image: photo.image
+      })
+    );
+  }
+
+  if (!entries.length) {
+    $("bookTag").textContent =
+      "Пока пусто";
+
+    $("bookTitle").textContent =
+      bookTab === "photos"
+        ? "Снимков ещё нет"
+        : "Записи не найдены";
+
+    paragraphs(
+      $("bookText"),
+      [
+        "Здесь хранятся найденные страницы, предметы и фотографии."
+      ]
+    );
+
+    return;
+  }
+
+  const id =
+    selected ??
+    entries[entries.length - 1].id;
+
+  for (const entry of entries) {
+    const button =
+      document.createElement("button");
+
+    button.textContent =
+      entry.title;
+
+    button.classList.toggle(
+      "selected",
+      entry.id === id
+    );
+
+    button.addEventListener(
+      "click",
+      () => renderBook(entry.id)
+    );
+
+    list.append(button);
+  }
+
+  const entry =
+    entries.find(
+      value => value.id === id
+    ) || entries[0];
+
+  $("bookTag").textContent =
+    entry.tag;
+
+  $("bookTitle").textContent =
+    entry.title;
+
+  paragraphs(
+    $("bookText"),
+    entry.text
+  );
+
+  if (entry.image) {
+    $("bookImage").src =
+      entry.image;
+
+    $("bookImage").classList.remove("hidden");
+  }
+}
+
+function closeBook() {
+  if (bookReturn === "death") {
+    mode = "death";
+    hideOverlays();
+    $("death").classList.remove("hidden");
+    return;
+  }
+
+  if (bookReturn === "pause") {
+    mode = "pause";
+    hideOverlays();
+    $("pause").classList.remove("hidden");
+    return;
+  }
+
+  resume();
+}
+
+/* =========================================================
+   30. Гибель без внутреннего монолога
+========================================================= */
+
+function die(id) {
+  if (
+    mode !== "play" &&
+    mode !== "dialog"
+  ) {
+    return;
+  }
+
+  const entry =
+    DEATHS[id] ||
+    DEATHS.fall;
+
+  state.deaths += 1;
+
+  mode = "death";
+
+  hideOverlays();
+  releaseMouse();
+
+  dom.hud.classList.add("hidden");
+  dom.preview.classList.add("hidden");
+  dom.subtitle.classList.add("hidden");
+  dom.flash.style.opacity = "0";
+
+  $("deathTitle").textContent =
+    entry.title;
+
+  $("deathCause").textContent =
+    entry.cause;
+
+  paragraphs(
+    $("deathText"),
+    entry.text
+  );
+
+  $("deathSave").textContent =
+    "Последнее автосохранение:\n" +
+    (
+      checkpoint?.label ||
+      "Начало экспедиции"
+    );
+
+  $("death").classList.remove("hidden");
+
+  audio.impact();
+}
+
+function finish(id) {
+  const endings = {
+    evidence: {
+      tag: "Концовка / Свидетельство",
+      title: "Футляр на столе",
+      text: [
+        "Ставня закрыта. Голубая полоска под стеллажом исчезла.",
+        "Камера, футляр и страницы Круглова лежат на рабочем столе. Отражение лестницы внутри осколка не меняется при повороте. Этот опыт можно повторить при свидетелях.",
+        "В последней странице блокнота сохранилось имя. Теперь хотя бы оно не останется под кровлей.",
+        "Ночью из-за ставни доносится шум мусорной машины. Той самой, о которой написано на последнем листе."
+      ]
+    },
+
+    escape: {
+      tag: "Концовка / Закрытый переход",
+      title: "Три линии на дереве",
+      text: [
+        "Рама закреплена. В квартире снова слышны холодильник, дождь и лифт за входной дверью.",
+        "Найденные страницы сложены в отдельную папку. Возле окна оставлена копия порядка: основание, петля, запор.",
+        "Снаружи больше не стучат. Иногда только медленно проводят чем-то по стеклу.",
+        "На нижнем листе проступает новая влажная строка. Чернила совпадают с почерком Круглова, но бумага прежде была чистой."
+      ]
+    },
+
+    keeper: {
+      tag: "Концовка / Наблюдение",
+      title: "Пост у окна",
+      text: [
+        "Возле рамы установлен светильник. На столе лежат копии защитных знаков и раскрытый блокнот.",
+        "Переход не уничтожен. Он только снова закрыт. Пока разметка цела, двор остаётся по другую сторону.",
+        "На одном из снимков с вышки обнаруживается маленькая фигура возле ограждения. Она держит камеру.",
+        "На следующем снимке её голова повёрнута к объективу. Снимки сделаны с одной и той же площадки."
+      ]
+    }
+  };
+
+  const entry =
+    endings[id];
+
+  mode = "ending";
+
+  hideOverlays();
+  releaseMouse();
+
+  dom.hud.classList.add("hidden");
+  dom.subtitle.classList.add("hidden");
+  dom.preview.classList.add("hidden");
+
+  $("endTag").textContent =
+    entry.tag;
+
+  $("endTitle").textContent =
+    entry.title;
+
+  paragraphs(
+    $("endText"),
+    entry.text
+  );
+
+  $("endStats").textContent = [
+    `Время: ${formatTime(state.time)}`,
+    `Неудачных попыток: ${state.deaths}`,
+    `Найдено страниц: ${state.notes.length} / ${Object.keys(NOTES).length}`,
+    `Автор опознан: ${flag("authorFound") ? "да" : "нет"}`,
+    `Футляр сохранён: ${has("sample") ? "да" : "нет"}`
+  ].join("\n");
+
+  $("ending").classList.remove("hidden");
+
+  audio.tone(
+    220,
+    1.6,
+    .05
+  );
+
+  audio.tone(
+    329,
+    2,
+    .03
+  );
+}
+
+/* =========================================================
+   31. Наведение и текущая задача
+========================================================= */
+
+function updateInteraction() {
+  target = null;
+
+  selectionRay.setFromCamera(
+    screenCenter,
+    camera
+  );
+
+  selectionRay.far =
+    USE_DISTANCE;
+
+  const hits =
+    selectionRay.intersectObjects(
+      world.proxies,
+      false
+    );
+
+  const wallHit =
+    selectionRay.intersectObjects(
+      world.solids,
+      false
+    )[0];
+
+  for (const hit of hits) {
+    const entry =
+      hit.object.userData.entry;
+
+    if (!entry?.enabled) {
+      continue;
+    }
+
+    if (
+      wallHit &&
+      wallHit.distance <
+        hit.distance - .22
+    ) {
+      continue;
+    }
+
+    target = entry;
+    break;
+  }
+
+  dom.reticle.classList.toggle(
+    "active",
+    Boolean(target)
+  );
+
+  dom.hint.textContent =
+    target
+      ? target.text
+      : "";
+}
+
+function interact() {
+  if (
+    mode !== "play" ||
+    !target?.enabled
+  ) {
+    return;
+  }
+
+  target.action();
+}
+
+function objective() {
+  switch (state.scene) {
+    case "room":
+      if (flag("sealed")) {
+        return "Проверить закреплённую раму и выбрать дальнейшие действия.";
+      }
+
+      if (flag("returned")) {
+        return allSigns()
+          ? "Восстановить защиту: основание, петля, запор. Поле оставить пустым."
+          : "Вернуться в галерею за недостающими пластинами.";
+      }
+
+      return "Прочитать лист на подоконнике и исследовать найденное окно.";
+
+    case "yard":
+      return isNight()
+        ? "Добраться до верёвки под окном. C — вспышка."
+        : "Подняться по скобам у дальней левой стены.";
+
+    case "roof":
+      if (!has("camera")) {
+        return "Проверить железный ящик слева от колодца.";
+      }
+
+      if (!flag("panorama")) {
+        return "Подняться на дальнюю вышку и сделать панорамный снимок.";
+      }
+
+      return allSigns()
+        ? "Вернуться к колодцу. Q удерживает метрику пути; зелёные лампы защищают."
+        : "Спуститься в люк слева от вышки и собрать три пластины.";
+
+    case "tower":
+      return flag("panorama")
+        ? "Спуститься на крышу и пройти к люку."
+        : "Сделать снимок долины: C.";
+
+    case "gallery":
+      if (allSigns()) {
+        return "Вернуться к входной лестнице, не теряя фигуру из виду.";
+      }
+
+      return [
+        "Найти пластины:",
+        has("lower")
+          ? "основание ✓"
+          : "основание слева",
+        has("hinge")
+          ? "петля ✓"
+          : "петля справа",
+        has("lock")
+          ? "запор ✓"
+          : "запор в дальнем торце"
+      ].join(" · ");
+
+    default:
+      return "";
+  }
+}
+
+function updateCompass() {
+  const held =
+    has("compass") &&
+    keys.has("KeyQ");
+
+  dom.compass.classList.toggle(
+    "hidden",
+    !held
+  );
+
+  if (!held) {
+    return;
+  }
+
+  let home;
+
+  if (state.scene === "roof") {
+    home =
+      world.custom.home;
+  } else if (
+    state.scene === "yard"
+  ) {
+    home =
+      new THREE.Vector3(
+        0,
+        0,
+        7.3
+      );
+  } else if (
+    state.scene === "gallery"
+  ) {
+    home =
+      new THREE.Vector3(
+        0,
+        0,
+        16
+      );
+  } else {
+    home =
+      new THREE.Vector3(
+        0,
+        player.position.y,
+        3
+      );
+  }
+
+  const angle =
+    Math.atan2(
+      home.x - player.position.x,
+      -(home.z - player.position.z)
+    ) +
+    player.yaw;
+
+  dom.needle.style.transform =
+    `rotate(${angle}rad)`;
+}
+
+function updateHud() {
+  dom.goal.textContent =
+    objective();
+
+  dom.status.textContent =
+    worldStatus;
+
+  dom.phase.textContent =
+    isNight()
+      ? "МЕСТНАЯ НОЧЬ / ПРИЛИВ"
+      : "СВЕТ БЕЗ ИСТОЧНИКА";
+
+  const stamina =
+    Math.round(
+      state.stamina * 100
+    );
+
+  const risk =
+    Math.round(
+      state.exposure * 100
+    );
+
+  $("staminaFill").style.width =
+    `${stamina}%`;
+
+  $("staminaText").textContent =
+    `${stamina}%`;
+
+  $("riskFill").style.width =
+    `${risk}%`;
+
+  $("riskText").textContent =
+    risk ? `${risk}%` : "НЕТ";
+
+  const recharge =
+    Math.max(
+      0,
+      state.flashReadyAt -
+        state.time
+    );
+
+  $("cameraText").textContent =
+    !has("camera")
+      ? "НЕТ КАМЕРЫ"
+      : recharge > 0
+        ? `${recharge.toFixed(1)} С`
+        : "ГОТОВА";
+
+  dom.contact.style.opacity =
+    String(
+      state.exposure * .85
+    );
+
+  updateCompass();
+}
+
+/* =========================================================
+   32. Клавиатура, мышь и пауза
+========================================================= */
+
+document.addEventListener(
+  "keydown",
+  event => {
+    if (
+      mode === "play" &&
+      (
+        event.code === "Space" ||
+        event.code.startsWith("Arrow")
+      )
+    ) {
+      event.preventDefault();
+    }
+
+    if (
+      event.code === "KeyM" &&
+      !event.repeat
+    ) {
+      state.muted =
+        !state.muted;
+
+      updateSettings();
+
+      return;
+    }
+
+    if (mode === "book") {
+      if (
+        event.code === "Escape" ||
+        event.code === "KeyJ" ||
+        event.code === "KeyI" ||
+        event.code === "KeyP"
+      ) {
+        event.preventDefault();
+        closeBook();
+      }
+
+      return;
+    }
+
+    if (mode !== "play") {
+      return;
+    }
+
+    keys.add(event.code);
+
+    if (event.repeat) {
+      return;
+    }
+
+    switch (event.code) {
+      case "KeyE":
+        interact();
+        break;
+
+      case "KeyC":
+        takePhoto();
+        break;
+
+      case "KeyF":
+        state.torch =
+          !state.torch;
+
+        audio.tone(
+          state.torch ? 330 : 180,
+          .04,
+          .025
+        );
+        break;
+
+      case "KeyJ":
+        openBook("notes");
+        break;
+
+      case "KeyI":
+        openBook("items");
+        break;
+
+      case "KeyP":
+        openBook("photos");
+        break;
+
+      case "Space":
+        if (player.grounded) {
+          player.velocity.y = 5.2;
+          player.grounded = false;
+        }
+        break;
+
+      case "Escape":
+        openPause();
+        break;
+    }
+  }
+);
+
+document.addEventListener(
+  "keyup",
+  event => {
+    keys.delete(event.code);
+  }
+);
+
+document.addEventListener(
+  "mousemove",
+  event => {
+    if (
+      mode !== "play" ||
+      document.pointerLockElement !==
+        dom.canvas
+    ) {
+      return;
+    }
+
+    player.yaw -=
+      event.movementX * .0022;
+
+    player.pitch = clamp(
+      player.pitch -
+        event.movementY * .0022,
+      -1.48,
+      1.48
+    );
+  }
+);
+
+document.addEventListener(
+  "pointerlockchange",
+  () => {
+    if (
+      document.pointerLockElement !==
+        dom.canvas &&
+      mode === "play"
+    ) {
+      openPause();
+    }
+  }
+);
+
+document.addEventListener(
+  "pointerlockerror",
+  () => {
+    if (mode === "play") {
+      openPause();
+
+      notify(
+        "Захват мыши не разрешён. " +
+        "Нажмите «Продолжить» ещё раз."
+      );
+    }
+  }
+);
+
+document.addEventListener(
+  "visibilitychange",
+  () => {
+    keys.clear();
+
+    if (
+      document.hidden &&
+      mode === "play"
+    ) {
+      openPause();
+    }
+  }
+);
+
+window.addEventListener(
+  "blur",
+  () => {
+    keys.clear();
+
+    if (mode === "play") {
+      openPause();
+    }
+  }
+);
+
+window.addEventListener(
+  "resize",
+  () => {
+    camera.aspect =
+      innerWidth / innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+      innerWidth,
+      innerHeight
+    );
+  }
+);
+
+/* =========================================================
+   33. Настройки и кнопки
+========================================================= */
+
+function updateSettings() {
+  $("soundButton").textContent =
+    `Звук: ${state.muted ? "выключён" : "включён"}`;
+
+  const text =
+    "Визуальные эффекты: " +
+    (
+      state.lowFx
+        ? "снижены"
+        : "включены"
+    );
+
+  $("fxButton").textContent =
+    text;
+
+  $("startFxButton").textContent =
+    text;
+
+  $("volume").value =
+    String(
+      Math.round(
+        state.volume * 100
+      )
+    );
+
+  $("volumeValue").textContent =
+    `${Math.round(state.volume * 100)}%`;
+
+  document.body.classList.toggle(
+    "lowfx",
+    state.lowFx
+  );
+
+  renderer.setPixelRatio(
+    Math.min(
+      devicePixelRatio,
+      state.lowFx ? 1.1 : 1.6
+    )
+  );
+}
+
+function toggleFx() {
+  state.lowFx =
+    !state.lowFx;
+
+  updateSettings();
+}
+
+function confirmRestart() {
+  const previous = mode;
+
+  showDialog({
+    tag: "Новая экспедиция",
+    title: "Начать сначала?",
+    text: [
+      "Текущее автосохранение будет заменено. Найденные предметы и страницы новой экспедиции начнутся с нуля."
+    ],
+    choices: [
+      {
+        label: "Да, начать заново",
+        danger: true,
+        action: newGame
+      },
+      {
+        label: "Нет",
+        action: () => {
+          if (previous === "death") {
+            mode = "death";
+            hideOverlays();
+            $("death").classList.remove("hidden");
+          } else {
+            resume();
+          }
+        }
+      }
+    ]
+  });
+}
+
+$("newButton").addEventListener(
+  "click",
+  newGame
+);
+
+$("continueButton").addEventListener(
+  "click",
+  () => {
+    checkpoint = readSave();
+    state.notes = [];
+    restoreSave();
+  }
+);
+
+$("resumeButton").addEventListener(
+  "click",
+  resume
+);
+
+$("restoreButton").addEventListener(
+  "click",
+  restoreSave
+);
+
+$("restartButton").addEventListener(
+  "click",
+  confirmRestart
+);
+
+$("retryButton").addEventListener(
+  "click",
+  restoreSave
+);
+
+$("deathNewButton").addEventListener(
+  "click",
+  confirmRestart
+);
+
+$("endRestoreButton").addEventListener(
+  "click",
+  restoreSave
+);
+
+$("endNewButton").addEventListener(
+  "click",
+  newGame
+);
+
+$("pauseBookButton").addEventListener(
+  "click",
+  () => openBook("notes")
+);
+
+$("deathBookButton").addEventListener(
+  "click",
+  () => openBook("notes")
+);
+
+$("notesTab").addEventListener(
+  "click",
+  () => {
+    bookTab = "notes";
+    renderBook();
+  }
+);
+
+$("itemsTab").addEventListener(
+  "click",
+  () => {
+    bookTab = "items";
+    renderBook();
+  }
+);
+
+$("photosTab").addEventListener(
+  "click",
+  () => {
+    bookTab = "photos";
+    renderBook();
+  }
+);
+
+$("closeBookButton").addEventListener(
+  "click",
+  closeBook
+);
+
+$("soundButton").addEventListener(
+  "click",
+  () => {
+    state.muted =
+      !state.muted;
+
+    audio.start();
+    updateSettings();
+  }
+);
+
+$("volume").addEventListener(
+  "input",
+  event => {
+    state.volume =
+      Number(
+        event.target.value
+      ) / 100;
+
+    updateSettings();
+  }
+);
+
+$("fxButton").addEventListener(
+  "click",
+  toggleFx
+);
+
+$("startFxButton").addEventListener(
+  "click",
+  toggleFx
+);
+
+/* =========================================================
+   34. Временные элементы интерфейса
+========================================================= */
+
+function updateTransientUi(dt) {
+  if (toastTimer > 0) {
+    toastTimer -= dt;
+
+    if (toastTimer <= 0) {
+      dom.toast.classList.add("hidden");
+    }
+  }
+
+  if (subtitleTimer > 0) {
+    subtitleTimer -= dt;
+
+    if (subtitleTimer <= 0) {
+      dom.subtitle.classList.add("hidden");
+    }
+  }
+
+  if (saveTimer > 0) {
+    saveTimer -= dt;
+
+    if (saveTimer <= 0) {
+      dom.autosave.style.opacity = "0";
+    }
+  }
+
+  if (previewTimer > 0) {
+    previewTimer -= dt;
+
+    if (previewTimer <= 0) {
+      dom.preview.classList.add("hidden");
+    }
+  }
+
+  if (flashTimer > 0) {
+    flashTimer -= dt;
+
+    const duration =
+      state.lowFx ? .05 : .17;
+
+    dom.flash.style.opacity =
+      String(
+        Math.max(
+          0,
+          flashTimer / duration
+        ) *
+        (
+          state.lowFx ? .1 : .55
+        )
+      );
+  } else {
+    dom.flash.style.opacity = "0";
+  }
+}
+
+/* =========================================================
+   35. Главный цикл
+========================================================= */
+
+function frame(now) {
+  requestAnimationFrame(frame);
+
+  const realDt =
+    Math.min(
+      (now - lastFrame) / 1000,
+      .05
+    );
+
+  lastFrame = now;
+
+  const playing =
+    mode === "play" &&
+    document.pointerLockElement ===
+      dom.canvas;
+
+  if (playing) {
+    const steps =
+      Math.max(
+        1,
+        Math.ceil(
+          realDt / .016
+        )
+      );
+
+    const dt =
+      realDt / steps;
+
+    for (let i = 0; i < steps; i++) {
+      if (mode !== "play") {
+        break;
+      }
+
+      state.time += dt;
+      state.sceneTime += dt;
+
+      updatePlayer(dt);
+
+      if (mode === "play") {
+        updateWorld(dt);
+      }
+    }
+
+    if (mode === "play") {
+      updateInteraction();
+    }
+
+    hudTimer += realDt;
+
+    if (hudTimer > .07) {
+      hudTimer = 0;
+      updateHud();
+    }
+  } else {
+    dom.hint.textContent = "";
+
+    dom.reticle.classList.remove(
+      "active"
+    );
+  }
+
+  updateTransientUi(realDt);
+
+  audio.update();
+
+  renderer.render(
+    scene,
+    camera
+  );
+}
+
+/* =========================================================
+   36. Инициализация
+========================================================= */
+
+buildCurrentScene();
+
+placePlayer(
+  [0, 0, -3.5],
+  0
+);
+
+updateSettings();
+
+if (readSave()) {
+  $("continueButton").classList.remove(
+    "hidden"
+  );
+}
+
+$("loading").classList.add("hidden");
+
+requestAnimationFrame(frame);
+</script>
+
+
+window.setTimeout(function () {
+  var loading =
+    document.getElementById("loading");
+
+  if (
+    loading &&
+    !loading.classList.contains("hidden")
+  ) {
+    loading.textContent =
+      "Загрузка задержалась. Проверьте интернет " +
+      "и откройте файл через http://localhost:8000. " +
+      "Three.js загружается с cdn.jsdelivr.net.";
+  }
+}, 20000);
+</script>
+</body>
+</html>
