@@ -1,0 +1,7845 @@
+
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+>
+<meta
+  name="theme-color"
+  content="#161e22"
+>
+<title>Очередь на завтра</title>
+<style>
+:root
+{
+  color-scheme: dark;
+  --ink: #10171c;
+  --panel: #222c29;
+  --paper: #d0c5a1;
+  --muted: #9ba48c;
+  --line: #68705a;
+  --gold: #bea36c;
+  --green: #a8bf91;
+}
+
+*
+{
+  box-sizing: border-box;
+}
+
+[hidden]
+{
+  display: none !important;
+}
+
+html
+{
+  background: #090f14;
+}
+
+body
+{
+  margin: 0;
+  min-height: 100vh;
+  padding: 16px;
+  color: var(--paper);
+  background:
+    radial-gradient(
+      ellipse at top,
+      #293b37,
+      #090f14 75%
+    );
+  font-family:
+    "Courier New",
+    monospace;
+}
+
+button
+{
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px 10px;
+  background: #26332e;
+}
+
+button:hover:not(:disabled)
+{
+  background: #3c4c3c;
+}
+
+button:focus-visible
+{
+  outline: 2px solid #e2c581;
+  outline-offset: 2px;
+}
+
+button:disabled
+{
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.active
+{
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+
+#app
+{
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  border: 2px solid #72735b;
+  background: #18221f;
+  box-shadow:
+    0 0 0 4px #090f14,
+    0 16px 70px #0008;
+}
+
+header
+{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 2px solid #72735b;
+  background: #29372e;
+}
+
+h1
+{
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: 2px;
+}
+
+#clock
+{
+  color: #c9b27d;
+  font-size: 12px;
+}
+
+#viewport
+{
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0b141c;
+  isolation: isolate;
+}
+
+#viewport canvas
+{
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  image-rendering: pixelated;
+  touch-action: manipulation;
+}
+
+#viewport::after
+{
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.16;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 2px,
+      #0008 3px,
+      transparent 4px
+    );
+}
+
+#room-name
+{
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  z-index: 5;
+  max-width: 85%;
+  padding: 5px 8px;
+  border-left: 3px solid #b49861;
+  background: #0c161bce;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+#hover-name
+{
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 5;
+  transform: translateX(-50%);
+  max-width: 95%;
+  padding: 4px 8px;
+  background: #0c161bd9;
+  color: #e4d6b0;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+#status
+{
+  min-height: 36px;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: #bec8a7;
+}
+
+#verbs
+{
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  padding: 8px;
+}
+
+#verbs button
+{
+  min-height: 38px;
+  font-size: 12px;
+}
+
+#inventory
+{
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 62px;
+  overflow-x: auto;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.item
+{
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  max-width: 230px;
+  font-size: 12px;
+}
+
+.item-icon
+{
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #7f785b;
+  color: #dfc995;
+  background: #121e22;
+}
+
+.empty
+{
+  margin: auto 0;
+  color: #8a9983;
+  font-size: 12px;
+}
+
+#utility
+{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+
+#utility button
+{
+  flex: 1 1 auto;
+  font-size: 11px;
+}
+
+#targets
+{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+#targets button
+{
+  font-size: 11px;
+}
+
+#notice
+{
+  min-height: 28px;
+  padding: 6px 10px;
+  color: #a8b696;
+  font-size: 11px;
+}
+
+.overlay
+{
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  background: #050c12ba;
+}
+
+.panel
+{
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 16px;
+  border: 2px solid #aa9568;
+  box-shadow: 5px 5px #070d11;
+  background: #202d27;
+}
+
+.panel h2
+{
+  margin: 0 0 12px;
+  color: #e1c995;
+  font-size: 19px;
+}
+
+.panel p
+{
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.panel small
+{
+  display: block;
+  color: #a9b49b;
+  line-height: 1.5;
+}
+
+.actions
+{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#speech
+{
+  align-items: flex-end;
+  background: transparent;
+  pointer-events: none;
+}
+
+#speech .panel
+{
+  width: 100%;
+  background: #111e24f5;
+  pointer-events: auto;
+}
+
+#speaker
+{
+  margin-bottom: 8px;
+  color: #dcc083;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+#speech-text
+{
+  min-height: 48px;
+  margin: 0;
+}
+
+#speech-next
+{
+  display: block;
+  margin: 10px 0 0 auto;
+  font-size: 12px;
+}
+
+#options
+{
+  display: grid;
+  gap: 7px;
+}
+
+#options button
+{
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+#options.keypad
+{
+  grid-template-columns: repeat(3, 1fr);
+}
+
+#options.keypad button
+{
+  text-align: center;
+}
+
+#journal-content
+{
+  max-height: 230px;
+  overflow: auto;
+  padding-right: 8px;
+}
+
+.entry
+{
+  padding: 10px 0;
+  border-bottom: 1px dashed #68745b;
+}
+
+.entry h3
+{
+  margin: 0 0 6px;
+  color: #d1bb85;
+  font-size: 14px;
+}
+
+.entry p
+{
+  margin: 0;
+  font-size: 12px;
+}
+
+#loading
+{
+  text-align: center;
+}
+
+footer
+{
+  width: min(1040px, 100%);
+  margin: 12px auto;
+  color: #8d9b86;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 650px)
+{
+  body
+  {
+    padding: 5px;
+  }
+
+  header
+  {
+    padding: 8px;
+  }
+
+  h1
+  {
+    font-size: 14px;
+  }
+
+  #clock
+  {
+    font-size: 10px;
+  }
+
+  #verbs
+  {
+    gap: 3px;
+    padding: 5px;
+  }
+
+  #verbs button
+  {
+    padding: 5px 2px;
+    font-size: 9px;
+  }
+
+  .overlay
+  {
+    padding: 6px;
+  }
+
+  .panel
+  {
+    padding: 9px;
+  }
+
+  .panel h2
+  {
+    font-size: 15px;
+  }
+
+  .panel p
+  {
+    font-size: 11px;
+  }
+
+  .panel small
+  {
+    font-size: 10px;
+  }
+
+  #speaker
+  {
+    margin-bottom: 5px;
+    font-size: 11px;
+  }
+
+  #speech-text
+  {
+    min-height: 28px;
+  }
+
+  #speech-next
+  {
+    padding: 5px;
+    font-size: 10px;
+  }
+
+  #room-name,
+  #hover-name
+  {
+    font-size: 9px;
+  }
+
+  #options
+  {
+    gap: 4px;
+  }
+
+  #options button
+  {
+    padding: 5px;
+    font-size: 10px;
+  }
+
+  #journal-content
+  {
+    max-height: 145px;
+  }
+}
+</style>
+</head>
+<body>
+
+<main id="app">
+
+<header>
+  <h1>ОЧЕРЕДЬ НА ЗАВТРА</h1>
+  <span id="clock">ЧЕТВЕРГ · 03:17</span>
+</header>
+
+<section
+  id="viewport"
+  aria-label="Игровая сцена"
+>
+  <div id="room-name"></div>
+  <div id="hover-name" hidden></div>
+
+  <div id="loading" class="overlay">
+    <div class="panel">
+      <h2>Сверяется наличие утра…</h2>
+      <p>
+        Загрузка Three.js.
+
+        Если сообщение не исчезает,
+        проверьте сеть и поддержку WebGL.
+      </p>
+    </div>
+  </div>
+
+  <div id="intro" class="overlay" hidden>
+    <div class="panel">
+      <h2>Очередь на завтра</h2>
+      <p>
+        1997 год.
+        Ночь с четверга на четверг.
+
+        Я вернулась в коммуналку.
+        На столе лежит талон с моим почерком:
+        «Утро получить лично».
+
+        Из коридора зовёт соседка,
+        умершая ещё до моего въезда.
+      </p>
+      <small>
+        Сюрреалистический хоррор об утрате,
+        памяти и обезличивании.
+        Есть низкий гул, но нет резких скримеров.
+      </small>
+      <div class="actions">
+        <button id="new-game">Начать смену</button>
+        <button id="continue-game">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="speech" class="overlay" hidden>
+    <div
+      class="panel"
+      role="dialog"
+      aria-label="Реплика"
+    >
+      <div id="speaker"></div>
+      <p id="speech-text" aria-live="polite"></p>
+      <button id="speech-next">
+        Дальше · пробел
+      </button>
+    </div>
+  </div>
+
+  <div id="choice" class="overlay" hidden>
+    <div
+      class="panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="choice-title"
+    >
+      <h2 id="choice-title"></h2>
+      <p id="choice-text"></p>
+      <div id="options"></div>
+    </div>
+  </div>
+
+  <div id="journal" class="overlay" hidden>
+    <div
+      class="panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="journal-title"
+    >
+      <h2 id="journal-title">Тетрадь в клетку</h2>
+      <div id="journal-content"></div>
+      <div class="actions">
+        <button id="journal-close">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="help" class="overlay" hidden>
+    <div
+      class="panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="help-title"
+    >
+      <h2 id="help-title">Памятка дежурной</h2>
+      <p>
+        ЛКМ — выбранное действие.
+        ПКМ — осмотреть.
+
+        1–5 — действия.
+        J — тетрадь. H — подсказка.
+        S — сохранить. L — загрузить.
+        M — звук. F2 — активные зоны.
+        Esc — закрыть окно или убрать предмет.
+
+        Нажмите предмет в кармане,
+        затем объект сцены или другой предмет.
+
+        Нина сама подойдёт к выбранному месту.
+        Неверные действия не уничтожают предметы.
+        Кнопки зон позволяют играть без мыши.
+      </p>
+      <div class="actions">
+        <button id="help-close">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ending" class="overlay" hidden>
+    <div
+      class="panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ending-title"
+    >
+      <h2 id="ending-title"></h2>
+      <div id="ending-text"></div>
+      <div class="actions">
+        <button id="ending-return">
+          Перед последним решением
+        </button>
+        <button id="ending-new">Другая смена</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="status" role="status" aria-live="polite">
+  Дежурство ещё не началось.
+</div>
+
+<nav id="verbs" aria-label="Действия">
+  <button data-verb="walk" class="active">1 ИДТИ</button>
+  <button data-verb="look">2 СМОТРЕТЬ</button>
+  <button data-verb="take">3 ВЗЯТЬ</button>
+  <button data-verb="talk">4 ГОВОРИТЬ</button>
+  <button data-verb="use">5 ПРИМЕНИТЬ</button>
+</nav>
+
+<div id="inventory" aria-label="Карман"></div>
+
+<nav id="utility" aria-label="Служебные действия">
+  <button id="journal-button">Тетрадь · J</button>
+  <button id="hint-button">Подсказка · H</button>
+  <button id="save-button">Записать · S</button>
+  <button id="load-button">Вспомнить · L</button>
+  <button id="audio-button">Звук: вкл.</button>
+  <button id="motion-button">Движение: вкл.</button>
+  <button id="targets-button">Зоны · F2</button>
+  <button id="help-button">Управление</button>
+</nav>
+
+<nav
+  id="targets"
+  aria-label="Активные объекты локации"
+  hidden
+></nav>
+
+<div id="notice" aria-live="polite"></div>
+
+</main>
+
+<footer>
+  Все изображения создаются программно.
+  Все звуки синтезируются в браузере.
+  Сохранения остаются на этом устройстве.
+</footer>
+
+<script type="module">
+"use strict";
+
+/* ============================================================
+   01. Загрузка библиотеки
+   ============================================================ */
+
+let THREE;
+
+try
+{
+  THREE = await import(
+    "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  );
+}
+catch (error)
+{
+  document.querySelector("#loading .panel").textContent =
+    "Не удалось загрузить Three.js. " +
+    "Проверьте интернет и откройте игру " +
+    "через локальный HTTP-сервер.";
+
+  throw error;
+}
+
+/* ============================================================
+   02. Константы
+   ============================================================ */
+
+const W = 640;
+const H = 360;
+const SAVE_VERSION = 1;
+const SAVE_KEY = "queue-for-tomorrow-save-v1";
+const SETTINGS_KEY = "queue-for-tomorrow-settings-v1";
+
+const VERBS =
+[
+  "walk",
+  "look",
+  "take",
+  "talk",
+  "use"
+];
+
+const VERB_LABELS =
+{
+  walk: "Идти",
+  look: "Осмотреть",
+  take: "Взять",
+  talk: "Говорить",
+  use: "Применить"
+};
+
+const FLAG_NAMES =
+[
+  "ticketTaken",
+  "spoonTaken",
+  "jarTaken",
+  "fuseTaken",
+  "nameRevealed",
+  "nameTaken",
+  "registered",
+  "ticketStamped",
+  "power",
+  "pressure",
+  "coalTaken",
+  "rubbingTaken",
+  "codeKnown",
+  "safeOpen",
+  "tongueTaken",
+  "bellFixed",
+  "fare",
+  "journey",
+  "reversal"
+];
+
+const PANEL_IDS =
+[
+  "intro",
+  "speech",
+  "choice",
+  "journal",
+  "help",
+  "ending"
+];
+
+const FLOOR =
+{
+  left: 24,
+  right: 616,
+  top: 299,
+  bottom: 345
+};
+
+const $ = (selector) =>
+{
+  return document.querySelector(selector);
+};
+
+const clamp = (value, low, high) =>
+{
+  return Math.max(low, Math.min(high, value));
+};
+
+const own = (object, key) =>
+{
+  return Object.prototype.hasOwnProperty.call(
+    object,
+    key
+  );
+};
+
+function canvas(width, height)
+{
+  const result = document.createElement("canvas");
+
+  result.width = width;
+  result.height = height;
+
+  return result;
+}
+
+function randomGenerator(seed)
+{
+  let value = seed >>> 0;
+
+  return function random()
+  {
+    value += 0x6d2b79f5;
+
+    let result = value;
+
+    result = Math.imul(
+      result ^ (result >>> 15),
+      result | 1
+    );
+
+    result ^= result + Math.imul(
+      result ^ (result >>> 7),
+      result | 61
+    );
+
+    return (
+      (result ^ (result >>> 14)) >>> 0
+    ) / 4294967296;
+  };
+}
+
+function inside(rect, point)
+{
+  return (
+    point.x >= rect[0] &&
+    point.y >= rect[1] &&
+    point.x <= rect[0] + rect[2] &&
+    point.y <= rect[1] + rect[3]
+  );
+}
+
+/* ============================================================
+   03. Предметы
+   ============================================================ */
+
+const ITEMS =
+{
+  ticket:
+  {
+    name: "Талон № 0",
+    icon: "0",
+    description:
+      "Я держу тёплую бумагу. На обороте моим " +
+      "почерком: «Не отдавай им пустую сторону». " +
+      "Номер ноль напечатан поверх другого нуля."
+  },
+
+  spoon:
+  {
+    name: "Ложка с прорезью",
+    icon: "Л",
+    description:
+      "Я узнаю свою алюминиевую ложку. " +
+      "На ручке выцараплена дверь. Тонкий край " +
+      "подходит для винтов и застрявших кранов."
+  },
+
+  jar:
+  {
+    name: "Пустая банка",
+    icon: "Б",
+    description:
+      "Я вижу в банке отражение чужого потолка. " +
+      "Крышка закрывается плотно. Наклейка " +
+      "обещает берёзовый сок урожая 1999 года."
+  },
+
+  steam:
+  {
+    name: "Банка вчерашнего пара",
+    icon: "П",
+    description:
+      "Я смотрю внутрь: там запотевает крошечное " +
+      "кухонное окно. Кто-то стирает его с другой " +
+      "стороны. Пар пахнет не водой, а вчера."
+  },
+
+  fuse:
+  {
+    name: "Керамическая пробка",
+    icon: "Э",
+    description:
+      "Я слышу внутри пробки далёкое «следующий». " +
+      "Плавкая вставка цела. На керамике " +
+      "обозначено: «Для наружного питания»."
+  },
+
+  name:
+  {
+    name: "Латунное имя",
+    icon: "Н",
+    description:
+      "Я читаю: «НИНА». Латунь неожиданно тяжёлая. " +
+      "Отверстия для креплений напоминают " +
+      "следы от давно снятых серёжек."
+  },
+
+  stamp:
+  {
+    name: "Штамп «ПРОЖИВАЕТ»",
+    icon: "Ш",
+    description:
+      "Я держу резиновую печать без ручки. " +
+      "Чернила появляются сами. Пахнет мокрым " +
+      "пальто и кабинетом, из которого не уходят."
+  },
+
+  validTicket:
+  {
+    name: "Заверенный талон",
+    icon: "№",
+    description:
+      "Я читаю: «ПРОЖИВАЕТ. ОДНО УТРО». " +
+      "Печать проступила насквозь, " +
+      "но оборот пока остаётся пустым."
+  },
+
+  coal:
+  {
+    name: "Говорящий уголь",
+    icon: "У",
+    description:
+      "Я держу холодный уголь. Он оставляет " +
+      "мягкий чёрный след. У самого уха " +
+      "он шепчет незаконченные предложения."
+  },
+
+  rubbing:
+  {
+    name: "Оборот утра",
+    icon: "О",
+    description:
+      "Я проявила вдавленную строку: " +
+      "«Утро принадлежит проснувшемуся. " +
+      "Подпись учреждения не требуется»."
+  },
+
+  tongue:
+  {
+    name: "Язык колокола",
+    icon: "Я",
+    description:
+      "Я чувствую вес маленького металлического " +
+      "стержня. Рядом с ним любой гул " +
+      "пытается стать человеческим голосом."
+  }
+};
+
+/* ============================================================
+   04. Записи в тетради
+   ============================================================ */
+
+const NOTES =
+{
+  arrival:
+  {
+    title: "Четверг без следующего дня",
+    text:
+      "Я вернулась в 03:17. Часы идут, " +
+      "но минутная стрелка каждый раз " +
+      "возвращается на прежнее место."
+  },
+
+  ticket:
+  {
+    title: "Нулевой номер",
+    text:
+      "Я нашла талон на получение утра. " +
+      "Почерк мой. Не помню, чтобы я " +
+      "когда-нибудь подавала такое заявление."
+  },
+
+  steam:
+  {
+    title: "Вчерашний пар",
+    text:
+      "Я поймала пар чайника в банку. " +
+      "Он возвращает вещам прежнюю форму. " +
+      "Возможно, он размочит вчерашнюю краску."
+  },
+
+  neighbor:
+  {
+    title: "Мария Ильинична",
+    text:
+      "Я узнала: двор забыл моё имя. " +
+      "Соседка советует искать латунь " +
+      "под краской памятника."
+  },
+
+  fuse:
+  {
+    title: "Пробка",
+    text:
+      "Я открыла щиток ложкой. Внутри " +
+      "нашлась целая пробка. Во дворе " +
+      "есть пустой наружный патрон."
+  },
+
+  name:
+  {
+    title: "Вес имени",
+    text:
+      "Я сняла с памятника пластинку «НИНА». " +
+      "У моего имени появился вес. " +
+      "В киоске проверяют именно его."
+  },
+
+  clerk:
+  {
+    title: "Окно регистрации",
+    text:
+      "Я получила штамп. Служащая велела " +
+      "самой поставить его на талон: " +
+      "за присутствие отвечаю я."
+  },
+
+  ticketStamped:
+  {
+    title: "Подтверждение присутствия",
+    text:
+      "Я заверила талон. Теперь могу войти " +
+      "в архив и оплатить проезд самим " +
+      "фактом своего проживания."
+  },
+
+  power:
+  {
+    title: "Свет под землёй",
+    text:
+      "Я вкрутила пробку. В котельной " +
+      "заработал гул, похожий на хор " +
+      "очень уставших лифтов."
+  },
+
+  pressure:
+  {
+    title: "Рабочее давление",
+    text:
+      "Я повернула застрявший кран ложкой. " +
+      "Топка открылась. Внутри горят " +
+      "слова, которые никто не сказал."
+  },
+
+  radio:
+  {
+    title: "Не время — номер",
+    text:
+      "Я услышала по радиоточке: " +
+      "«Ноль. Три. Один. Семь». " +
+      "Голос уточнил: это не время, а ячейка."
+  },
+
+  coal:
+  {
+    title: "То, что не договорили",
+    text:
+      "Я взяла из топки холодный уголь. " +
+      "Он оставляет мягкий след " +
+      "и знает начало любого извинения."
+  },
+
+  archive:
+  {
+    title: "Домовая книга",
+    text:
+      "Я не вижу написанных строк, " +
+      "но чувствую вдавленные буквы. " +
+      "Нужен мягкий чёрный след, не чернила."
+  },
+
+  rubbing:
+  {
+    title: "Скрытая строка",
+    text:
+      "Я проявила правило: утро принадлежит " +
+      "проснувшемуся. Учреждение прятало " +
+      "его на обороте собственного бланка."
+  },
+
+  tongue:
+  {
+    title: "Звук из сейфа",
+    text:
+      "Я открыла ячейку 0317. Внутри лежал " +
+      "язык колокола. Его долго хранили " +
+      "отдельно от возможности зазвонить."
+  },
+
+  conductor:
+  {
+    title: "Маршрут без улицы",
+    text:
+      "Я узнала маршрут: до Зала выдачи утра. " +
+      "Нужен заверенный талон. Вагон не " +
+      "тронется, пока колокол остаётся немым."
+  },
+
+  journey:
+  {
+    title: "Между остановками",
+    text:
+      "Я проехала мимо кухонь своего дома. " +
+      "В каждой сидела я, на минуту старше. " +
+      "В последней я уже стояла у окна."
+  },
+
+  machine:
+  {
+    title: "Обмен",
+    text:
+      "Я могу получить утро, если останусь " +
+      "дежурной внутри автомата. Ему всегда " +
+      "нужен кто-то, кто не проснётся."
+  },
+
+  reversal:
+  {
+    title: "Без разрешения",
+    text:
+      "Я показала автомату скрытое правило. " +
+      "Теперь он знает закон, который " +
+      "не может отменить собственной печатью."
+  }
+};
+
+/* ============================================================
+   05. Локации
+   ============================================================ */
+
+function spot(id, label, rect, stand, extra = {})
+{
+  return {
+    id,
+    label,
+    rect,
+    stand,
+    ...extra
+  };
+}
+
+const ROOMS =
+{
+  kitchen:
+  {
+    title: "Коммунальная кухня",
+    seed: 11,
+    spawn: [180, 325],
+    entry:
+      "Я повернула ключ, но замок открылся раньше. " +
+      "В комнате пахнет утюгом и речной водой.",
+    spots:
+    [
+      spot(
+        "ticket",
+        "Талон на столе",
+        [234, 231, 42, 24],
+        [253, 310],
+        { visible: () => !flag("ticketTaken") }
+      ),
+      spot(
+        "spoon",
+        "Ложка",
+        [296, 232, 45, 23],
+        [317, 311],
+        { visible: () => !flag("spoonTaken") }
+      ),
+      spot(
+        "jar",
+        "Банка на полке",
+        [428, 142, 31, 43],
+        [440, 313],
+        { visible: () => !flag("jarTaken") }
+      ),
+      spot(
+        "kettle",
+        "Чайник без огня",
+        [471, 204, 69, 57],
+        [495, 320]
+      ),
+      spot(
+        "window",
+        "Окно с внутренней улицей",
+        [79, 55, 147, 139],
+        [153, 305]
+      ),
+      spot(
+        "calendar",
+        "Отрывной календарь",
+        [299, 81, 61, 74],
+        [328, 304]
+      ),
+      spot(
+        "exit",
+        "Выйти на лестницу",
+        [550, 94, 75, 194],
+        [581, 321],
+        { exit: "landing" }
+      )
+    ]
+  },
+
+  landing:
+  {
+    title: "Лестничная клетка",
+    seed: 22,
+    spawn: [103, 326],
+    entry:
+      "Я вижу свой коврик на каждой площадке. " +
+      "На каждом разное количество пыли.",
+    spots:
+    [
+      spot(
+        "neighbor",
+        "Мария Ильинична",
+        [337, 148, 66, 138],
+        [318, 321]
+      ),
+      spot(
+        "panel",
+        "Электрический щиток",
+        [209, 122, 70, 92],
+        [244, 315]
+      ),
+      spot(
+        "mailboxes",
+        "Почтовые ящики",
+        [437, 148, 91, 99],
+        [472, 322]
+      ),
+      spot(
+        "wall",
+        "Слой объявлений",
+        [117, 85, 65, 100],
+        [157, 311]
+      ),
+      spot(
+        "home",
+        "Вернуться на кухню",
+        [17, 98, 81, 191],
+        [62, 324],
+        { exit: "kitchen" }
+      ),
+      spot(
+        "down",
+        "Спуститься во двор",
+        [546, 181, 81, 108],
+        [582, 326],
+        { exit: "yard" }
+      )
+    ]
+  },
+
+  yard:
+  {
+    title: "Двор внутреннего пользования",
+    seed: 33,
+    spawn: [96, 332],
+    entry:
+      "Я вышла под дождь. Он идёт только внутри " +
+      "ограды. Каждая капля стучит в мою дверь.",
+    spots:
+    [
+      spot(
+        "statue",
+        "Памятник отсутствующему жильцу",
+        [244, 111, 103, 172],
+        [295, 326]
+      ),
+      spot(
+        "socket",
+        "Пустой патрон питания",
+        [471, 193, 32, 43],
+        [481, 327]
+      ),
+      spot(
+        "boilerDoor",
+        "Спуск в котельную",
+        [515, 170, 85, 118],
+        [555, 330],
+        { exit: "boiler" }
+      ),
+      spot(
+        "kioskDoor",
+        "Окно регистрации",
+        [116, 140, 92, 146],
+        [164, 327],
+        { exit: "kiosk" }
+      ),
+      spot(
+        "tramDoor",
+        "Трамвай без маршрута",
+        [353, 185, 92, 102],
+        [397, 332],
+        { exit: "tram" }
+      ),
+      spot(
+        "house",
+        "Подъезд",
+        [18, 153, 73, 135],
+        [61, 328],
+        { exit: "landing" }
+      ),
+      spot(
+        "swing",
+        "Качели для одного пальто",
+        [201, 188, 39, 94],
+        [221, 332]
+      )
+    ]
+  },
+
+  kiosk:
+  {
+    title: "Киоск регистрации",
+    seed: 44,
+    spawn: [101, 326],
+    entry:
+      "Я не вижу стекла в окошке. Но голос " +
+      "служащей всё равно звучит из-за него.",
+    spots:
+    [
+      spot(
+        "clerk",
+        "Служащая без выходного",
+        [241, 104, 137, 146],
+        [313, 324]
+      ),
+      spot(
+        "archiveDoor",
+        "Дверь архива",
+        [479, 89, 106, 200],
+        [529, 327],
+        { exit: "archive" }
+      ),
+      spot(
+        "rules",
+        "Правила признания",
+        [109, 91, 90, 124],
+        [157, 317]
+      ),
+      spot(
+        "scale",
+        "Весы для документов",
+        [385, 210, 74, 62],
+        [414, 329]
+      ),
+      spot(
+        "queue",
+        "Пустая очередь",
+        [57, 229, 120, 55],
+        [125, 331]
+      ),
+      spot(
+        "exit",
+        "Вернуться во двор",
+        [8, 100, 67, 187],
+        [47, 327],
+        { exit: "yard" }
+      )
+    ]
+  },
+
+  boiler:
+  {
+    title: "Котельная несказанного",
+    seed: 55,
+    spawn: [97, 330],
+    entry:
+      "Я спустилась к трубам. Они идут не вверх, " +
+      "а в прошлое. На бирках написаны обращения.",
+    spots:
+    [
+      spot(
+        "valve",
+        "Кран рабочего давления",
+        [202, 135, 74, 74],
+        [239, 319]
+      ),
+      spot(
+        "furnace",
+        "Топка",
+        [331, 148, 143, 138],
+        [399, 330]
+      ),
+      spot(
+        "radio",
+        "Радиоточка",
+        [473, 98, 93, 67],
+        [512, 322]
+      ),
+      spot(
+        "pipes",
+        "Трубы с обращениями",
+        [86, 43, 358, 65],
+        [268, 307]
+      ),
+      spot(
+        "meter",
+        "Счётчик извинений",
+        [106, 149, 68, 87],
+        [145, 321]
+      ),
+      spot(
+        "exit",
+        "Подняться во двор",
+        [11, 115, 67, 171],
+        [48, 330],
+        { exit: "yard" }
+      )
+    ]
+  },
+
+  archive:
+  {
+    title: "Архив прожитого",
+    seed: 66,
+    spawn: [101, 328],
+    entry:
+      "Я чувствую запах бумаги, которую " +
+      "ещё не успели напечатать.",
+    spots:
+    [
+      spot(
+        "ledger",
+        "Домовая книга",
+        [244, 217, 118, 55],
+        [301, 329]
+      ),
+      spot(
+        "safe",
+        "Ячейка с четырьмя цифрами",
+        [458, 150, 100, 121],
+        [500, 330]
+      ),
+      spot(
+        "shelves",
+        "Папки непрожитого",
+        [113, 72, 298, 126],
+        [269, 308]
+      ),
+      spot(
+        "portrait",
+        "Портрет без должности",
+        [441, 52, 75, 82],
+        [453, 313]
+      ),
+      spot(
+        "exit",
+        "Вернуться к служащей",
+        [12, 104, 76, 183],
+        [51, 329],
+        { exit: "kiosk" }
+      )
+    ]
+  },
+
+  tram:
+  {
+    title: "Трамвай последнего четверга",
+    seed: 77,
+    spawn: [118, 331],
+    entry:
+      "Я вошла в пустой вагон. Все сиденья " +
+      "прогреты. На поручне остался след моей руки.",
+    spots:
+    [
+      spot(
+        "conductor",
+        "Кондуктор обратного рейса",
+        [450, 143, 74, 145],
+        [429, 330]
+      ),
+      spot(
+        "bell",
+        "Немой колокол",
+        [296, 48, 64, 80],
+        [321, 322]
+      ),
+      spot(
+        "console",
+        "Рычаг отправления",
+        [550, 175, 56, 95],
+        [563, 330]
+      ),
+      spot(
+        "window",
+        "Окно в соседнюю минуту",
+        [132, 81, 128, 104],
+        [205, 319]
+      ),
+      spot(
+        "seat",
+        "Место для отсутствующих",
+        [267, 212, 133, 69],
+        [334, 334]
+      ),
+      spot(
+        "exit",
+        "Выйти во двор",
+        [15, 106, 84, 181],
+        [59, 330],
+        { exit: "yard" }
+      )
+    ]
+  },
+
+  hall:
+  {
+    title: "Зал выдачи утра",
+    seed: 88,
+    spawn: [118, 332],
+    entry:
+      "Я вижу казённое солнце под потолком. " +
+      "Оно размером с настенные часы.",
+    spots:
+    [
+      spot(
+        "machine",
+        "Автомат назначения утра",
+        [253, 92, 147, 194],
+        [327, 332]
+      ),
+      spot(
+        "sun",
+        "Казённое солнце",
+        [286, 23, 84, 66],
+        [330, 309]
+      ),
+      spot(
+        "chairs",
+        "Стулья ожидающих",
+        [441, 204, 137, 79],
+        [486, 333]
+      ),
+      spot(
+        "board",
+        "Табло вызова",
+        [106, 80, 103, 78],
+        [159, 319]
+      ),
+      spot(
+        "exit",
+        "Вернуться трамваем",
+        [11, 149, 79, 141],
+        [50, 331],
+        { exit: "tram" }
+      )
+    ]
+  }
+};
+
+/* ============================================================
+   06. Состояние игры
+   ============================================================ */
+
+function freshState()
+{
+  return {
+    version: SAVE_VERSION,
+    room: "kitchen",
+    hero:
+    {
+      x: 180,
+      y: 325
+    },
+    inventory: [],
+    flags: {},
+    journal: [],
+    visited: {},
+    steps: 0
+  };
+}
+
+function readSettings()
+{
+  const fallback =
+  {
+    muted: false,
+    reducedMotion:
+      window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+  };
+
+  try
+  {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+
+    if (!raw)
+    {
+      return fallback;
+    }
+
+    const parsed = JSON.parse(raw);
+
+    return {
+      muted: parsed.muted === true,
+      reducedMotion:
+        typeof parsed.reducedMotion === "boolean"
+          ? parsed.reducedMotion
+          : fallback.reducedMotion
+    };
+  }
+  catch
+  {
+    return fallback;
+  }
+}
+
+let state = freshState();
+let settings = readSettings();
+let started = false;
+let verb = "walk";
+let selected = null;
+let hovered = null;
+let zonesVisible = false;
+let dirty = true;
+let transition = null;
+let lastTime = 0;
+let effectTime = 0;
+let spriteTime = 0;
+let footTime = 0;
+let worldTime = 0;
+
+const hero =
+{
+  x: 180,
+  y: 325,
+  facing: 1,
+  phase: 0,
+  target: null,
+  arrival: null,
+  speed: 128
+};
+
+const ui =
+{
+  mode: null,
+  speech: null,
+  safeDigits: null,
+  hintKey: null,
+  hintLevel: 0
+};
+
+function flag(name)
+{
+  return state.flags[name] === true;
+}
+
+function setFlag(name)
+{
+  state.flags[name] = true;
+  dirty = true;
+}
+
+function has(item)
+{
+  return state.inventory.includes(item);
+}
+
+function addItem(item)
+{
+  if (!own(ITEMS, item))
+  {
+    throw new Error("Неизвестный предмет: " + item);
+  }
+
+  if (!has(item))
+  {
+    state.inventory.push(item);
+    sound.effect("item");
+  }
+
+  renderInventory();
+}
+
+function removeItem(item)
+{
+  state.inventory = state.inventory.filter(
+    (entry) => entry !== item
+  );
+
+  if (selected === item)
+  {
+    selected = null;
+  }
+
+  renderInventory();
+}
+
+function note(id)
+{
+  if (own(NOTES, id) && !state.journal.includes(id))
+  {
+    state.journal.push(id);
+    notify("В тетради появилась запись.");
+  }
+}
+
+function notify(message)
+{
+  $("#notice").textContent = message;
+}
+
+function stopWalking()
+{
+  hero.target = null;
+  hero.arrival = null;
+}
+
+function canAct()
+{
+  return started && !ui.mode && !transition;
+}
+
+/* ============================================================
+   07. Звук
+   ============================================================ */
+
+class DreamSound
+{
+  constructor()
+  {
+    this.context = null;
+    this.master = null;
+    this.droneGain = null;
+    this.droneA = null;
+    this.droneB = null;
+    this.noiseBuffer = null;
+  }
+
+  async unlock()
+  {
+    try
+    {
+      const Audio =
+        window.AudioContext ||
+        window.webkitAudioContext;
+
+      if (!Audio)
+      {
+        return;
+      }
+
+      if (!this.context)
+      {
+        this.context = new Audio();
+        this.master = this.context.createGain();
+
+        this.master.gain.value =
+          settings.muted ? 0 : 0.22;
+
+        this.master.connect(
+          this.context.destination
+        );
+
+        this.makeNoise();
+        this.makeDrone();
+        this.room(state.room);
+      }
+
+      if (this.context.state === "suspended")
+      {
+        await this.context.resume();
+      }
+    }
+    catch
+    {
+      notify("Звук недоступен. Игра продолжится без него.");
+    }
+  }
+
+  makeNoise()
+  {
+    const size = this.context.sampleRate;
+
+    this.noiseBuffer = this.context.createBuffer(
+      1,
+      size,
+      this.context.sampleRate
+    );
+
+    const channel =
+      this.noiseBuffer.getChannelData(0);
+
+    const random = randomGenerator(317);
+
+    for (let i = 0; i < size; i++)
+    {
+      channel[i] = (random() * 2 - 1) * 0.6;
+    }
+  }
+
+  makeDrone()
+  {
+    this.droneGain = this.context.createGain();
+    this.droneGain.gain.value = 0.065;
+    this.droneGain.connect(this.master);
+
+    this.droneA = this.context.createOscillator();
+    this.droneB = this.context.createOscillator();
+
+    this.droneA.type = "sine";
+    this.droneB.type = "triangle";
+
+    this.droneA.frequency.value = 49;
+    this.droneB.frequency.value = 73.7;
+
+    this.droneA.connect(this.droneGain);
+    this.droneB.connect(this.droneGain);
+
+    this.droneA.start();
+    this.droneB.start();
+  }
+
+  room(id)
+  {
+    if (!this.context)
+    {
+      return;
+    }
+
+    const frequencies =
+    {
+      kitchen: 49,
+      landing: 43,
+      yard: 39,
+      kiosk: 55,
+      boiler: 36,
+      archive: 46,
+      tram: 52,
+      hall: 62
+    };
+
+    const frequency = frequencies[id] || 48;
+    const now = this.context.currentTime;
+
+    this.droneA.frequency.setTargetAtTime(
+      frequency,
+      now,
+      0.9
+    );
+
+    this.droneB.frequency.setTargetAtTime(
+      frequency * 1.505,
+      now,
+      1.2
+    );
+  }
+
+  mute(value)
+  {
+    if (this.context)
+    {
+      this.master.gain.setTargetAtTime(
+        value ? 0 : 0.22,
+        this.context.currentTime,
+        0.08
+      );
+    }
+  }
+
+  tone(frequency, duration, type, volume)
+  {
+    if (!this.context || settings.muted)
+    {
+      return;
+    }
+
+    const now = this.context.currentTime;
+    const oscillator = this.context.createOscillator();
+    const gain = this.context.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(0.0001, now);
+
+    gain.gain.exponentialRampToValueAtTime(
+      Math.max(0.001, volume),
+      now + 0.015
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      now + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(this.master);
+
+    oscillator.start(now);
+    oscillator.stop(now + duration + 0.03);
+  }
+
+  noise(duration, volume, frequency)
+  {
+    if (!this.context || settings.muted)
+    {
+      return;
+    }
+
+    const now = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    const filter = this.context.createBiquadFilter();
+    const gain = this.context.createGain();
+
+    source.buffer = this.noiseBuffer;
+    filter.type = "lowpass";
+    filter.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(volume, now);
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      now + duration
+    );
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+
+    source.start(now);
+    source.stop(now + duration);
+  }
+
+  effect(name)
+  {
+    switch (name)
+    {
+      case "step":
+        this.noise(0.055, 0.1, 420);
+        break;
+
+      case "item":
+        this.tone(440, 0.14, "sine", 0.12);
+        this.tone(660, 0.25, "sine", 0.065);
+        break;
+
+      case "stamp":
+        this.noise(0.16, 0.4, 950);
+        this.tone(85, 0.16, "triangle", 0.2);
+        break;
+
+      case "bell":
+        this.tone(350, 2.2, "sine", 0.17);
+        this.tone(527, 1.5, "sine", 0.09);
+        this.tone(811, 0.8, "sine", 0.045);
+        break;
+
+      case "door":
+        this.noise(0.35, 0.14, 230);
+        this.tone(64, 0.4, "triangle", 0.09);
+        break;
+
+      case "error":
+        this.tone(110, 0.15, "sine", 0.07);
+        break;
+
+      case "morning":
+        this.tone(262, 3.1, "sine", 0.1);
+        this.tone(330, 3.8, "sine", 0.08);
+        this.tone(392, 4.5, "sine", 0.06);
+        break;
+    }
+  }
+}
+
+const sound = new DreamSound();
+
+/* ============================================================
+   08. Пиксельные кисти
+   ============================================================ */
+
+function box(ctx, x, y, width, height, color)
+{
+  ctx.fillStyle = color;
+
+  ctx.fillRect(
+    Math.round(x),
+    Math.round(y),
+    Math.round(width),
+    Math.round(height)
+  );
+}
+
+function line(ctx, x1, y1, x2, y2, color, width = 1)
+{
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+  ctx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
+  ctx.stroke();
+}
+
+function ellipse(ctx, x, y, rx, ry, color)
+{
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function polygon(ctx, points, color)
+{
+  ctx.fillStyle = color;
+  ctx.beginPath();
+
+  points.forEach((point, index) =>
+  {
+    if (index === 0)
+    {
+      ctx.moveTo(point[0], point[1]);
+    }
+    else
+    {
+      ctx.lineTo(point[0], point[1]);
+    }
+  });
+
+  ctx.closePath();
+  ctx.fill();
+}
+
+function text(ctx, value, x, y, color, size = 10)
+{
+  ctx.font = `${size}px "Courier New", monospace`;
+  ctx.textBaseline = "top";
+  ctx.fillStyle = color;
+  ctx.fillText(value, x, y);
+}
+
+function frame(ctx, x, y, width, height, color)
+{
+  box(ctx, x, y, width, 2, color);
+  box(ctx, x, y + height - 2, width, 2, color);
+  box(ctx, x, y, 2, height, color);
+  box(ctx, x + width - 2, y, 2, height, color);
+}
+
+function paintFloor(ctx, colorA, colorB)
+{
+  box(ctx, 0, 282, W, 78, colorA);
+
+  for (let y = 287; y < H; y += 13)
+  {
+    line(ctx, 0, y, W, y, colorB);
+  }
+
+  for (let x = -120; x < 800; x += 60)
+  {
+    line(
+      ctx,
+      320 + (x - 320) * 0.45,
+      282,
+      x,
+      360,
+      colorB
+    );
+  }
+}
+
+function tiles(ctx, top, colorA, colorB)
+{
+  box(ctx, 0, top, W, 282 - top, colorA);
+
+  for (let y = top; y < 282; y += 24)
+  {
+    line(ctx, 0, y, W, y, colorB);
+
+    for (let x = 0; x < W; x += 41)
+    {
+      line(ctx, x, y, x, y + 24, colorB);
+    }
+  }
+}
+
+function door(ctx, x, y, width, height, label)
+{
+  box(ctx, x - 4, y - 4, width + 8, height + 4, "#111c22");
+  box(ctx, x, y, width, height, "#293b35");
+  frame(ctx, x + 5, y + 6, width - 10, height - 7, "#66755d");
+  box(ctx, x + width - 15, y + height * 0.55, 8, 3, "#b29b67");
+
+  if (label)
+  {
+    box(ctx, x + 8, y + 18, width - 16, 19, "#858064");
+    text(ctx, label, x + 12, y + 23, "#172724", 9);
+  }
+}
+
+function windowFrame(ctx, x, y, width, height)
+{
+  box(ctx, x - 5, y - 5, width + 10, height + 10, "#17262a");
+  box(ctx, x, y, width, height, "#142d3b");
+  frame(ctx, x, y, width, height, "#7f8b73");
+  box(ctx, x + width / 2 - 2, y, 4, height, "#7f8b73");
+  box(ctx, x, y + height / 2, width, 4, "#7f8b73");
+  box(ctx, x - 8, y + height, width + 16, 7, "#a2a185");
+}
+
+function pipe(ctx, x, y, width, height)
+{
+  box(ctx, x, y, width, height, "#263b32");
+  box(ctx, x + 2, y, Math.max(2, width - 4), height, "#7e8266");
+  box(ctx, x + 3, y, 2, height, "#a6a17a");
+}
+
+function paper(ctx, x, y, width, height, lines = 4)
+{
+  box(ctx, x + 2, y + 2, width, height, "#14221f");
+  box(ctx, x, y, width, height, "#c4b88d");
+
+  for (let i = 0; i < lines; i++)
+  {
+    const yy = y + 8 + i * 7;
+
+    if (yy < y + height - 4)
+    {
+      box(
+        ctx,
+        x + 5,
+        yy,
+        width - 10 - (i % 3) * 4,
+        1,
+        "#787b60"
+      );
+    }
+  }
+}
+
+function person(ctx, x, feet, coat)
+{
+  ellipse(ctx, x, feet - 110, 11, 15, "#b8b69a");
+
+  polygon(
+    ctx,
+    [
+      [x - 15, feet - 94],
+      [x + 13, feet - 94],
+      [x + 22, feet - 20],
+      [x - 23, feet - 20]
+    ],
+    coat
+  );
+
+  box(ctx, x - 12, feet - 22, 8, 22, "#24332c");
+  box(ctx, x + 5, feet - 22, 8, 22, "#24332c");
+  box(ctx, x - 17, feet - 3, 16, 5, "#101c21");
+  box(ctx, x + 4, feet - 3, 16, 5, "#101c21");
+}
+
+/* ============================================================
+   09. Кухня
+   ============================================================ */
+
+function paintKitchen(ctx)
+{
+  box(ctx, 0, 0, W, H, "#4e6358");
+  tiles(ctx, 174, "#7b8a75", "#4c675b");
+  paintFloor(ctx, "#505744", "#364a3c");
+
+  windowFrame(ctx, 84, 60, 134, 124);
+
+  for (let i = 0; i < 6; i++)
+  {
+    const x = 95 + i * 18;
+    const top = 115 - (i % 2) * 26;
+
+    box(ctx, x, top, 12, 66, "#35535a");
+    box(ctx, x + 3, 128, 4, 7, "#c0ad6e");
+  }
+
+  box(ctx, 64, 49, 15, 151, "#80846b");
+  box(ctx, 225, 49, 18, 151, "#80846b");
+
+  paper(ctx, 300, 83, 57, 69, 1);
+  text(ctx, "ЧТ", 313, 94, "#675343", 15);
+  text(ctx, "17", 310, 118, "#4a4937", 21);
+
+  box(ctx, 402, 181, 78, 7, "#3c4130");
+  box(ctx, 411, 188, 5, 20, "#2c4030");
+  box(ctx, 465, 188, 5, 20, "#2c4030");
+
+  if (!flag("jarTaken"))
+  {
+    box(ctx, 434, 150, 18, 31, "#779c94");
+    frame(ctx, 434, 150, 18, 31, "#c2cfb1");
+    box(ctx, 433, 147, 20, 4, "#a09874");
+    box(ctx, 440, 157, 3, 16, "#c3ddbf");
+  }
+
+  box(ctx, 458, 258, 87, 27, "#627663");
+  box(ctx, 461, 246, 81, 14, "#909e80");
+  box(ctx, 469, 250, 20, 4, "#2f483a");
+  box(ctx, 511, 250, 20, 4, "#2f483a");
+
+  ellipse(ctx, 503, 239, 24, 12, "#293e3a");
+  box(ctx, 481, 221, 44, 18, "#a4af8d");
+  ellipse(ctx, 503, 220, 22, 6, "#cec6a3");
+  box(ctx, 501, 208, 5, 9, "#485e47");
+
+  line(ctx, 523, 224, 537, 217, "#c5c6a3", 4);
+  line(ctx, 481, 220, 472, 216, "#3a5143", 3);
+  line(ctx, 472, 216, 468, 235, "#3a5143", 3);
+
+  box(ctx, 210, 254, 144, 13, "#867650");
+  box(ctx, 217, 267, 9, 33, "#475039");
+  box(ctx, 339, 267, 9, 33, "#475039");
+  box(ctx, 220, 249, 132, 6, "#b9ac7b");
+
+  if (!flag("ticketTaken"))
+  {
+    paper(ctx, 239, 235, 29, 14, 0);
+    text(ctx, "0", 249, 237, "#7c5b43", 10);
+  }
+
+  if (!flag("spoonTaken"))
+  {
+    ellipse(ctx, 305, 241, 6, 3, "#d0d0ae");
+    box(ctx, 310, 240, 24, 2, "#bfc3a0");
+  }
+
+  door(ctx, 554, 98, 65, 187, "ВЫХОД");
+  box(ctx, 31, 230, 32, 55, "#5b543c");
+  box(ctx, 37, 219, 20, 15, "#978d64");
+
+  text(
+    ctx,
+    "УТРО ПОЛУЧИТЬ ЛИЧНО",
+    251,
+    34,
+    "#c5d0ab",
+    9
+  );
+}
+
+/* ============================================================
+   10. Лестница
+   ============================================================ */
+
+function paintLanding(ctx)
+{
+  box(ctx, 0, 0, W, H, "#627461");
+  box(ctx, 0, 163, W, 120, "#405e4d");
+  paintFloor(ctx, "#4c5845", "#34493a");
+  line(ctx, 0, 160, W, 160, "#8f9d7c", 3);
+
+  door(ctx, 21, 102, 70, 183, "17");
+  door(ctx, 315, 95, 111, 190, "17");
+
+  box(ctx, 331, 110, 79, 172, "#14252a");
+  box(ctx, 338, 113, 9, 169, "#60765d");
+  person(ctx, 371, 282, "#78836c");
+
+  box(ctx, 359, 165, 25, 7, "#c4c7a6");
+  box(ctx, 363, 172, 16, 3, "#314b43");
+  box(ctx, 359, 190, 25, 6, "#979e7f");
+
+  paper(ctx, 121, 89, 56, 78, 8);
+  paper(ctx, 129, 116, 47, 63, 6);
+  text(ctx, "НЕ БУДИТЬ", 126, 96, "#735b42", 8);
+  text(ctx, "ДО ВЫДАЧИ", 126, 106, "#735b42", 8);
+
+  box(ctx, 211, 124, 66, 87, "#203c3c");
+  frame(ctx, 211, 124, 66, 87, "#a6b08b");
+
+  if (flag("fuseTaken"))
+  {
+    box(ctx, 219, 133, 50, 69, "#122327");
+    box(ctx, 231, 149, 14, 18, "#3d5244");
+    line(ctx, 224, 141, 260, 191, "#a78c62", 2);
+  }
+  else
+  {
+    box(ctx, 217, 131, 54, 72, "#718469");
+    box(ctx, 256, 166, 6, 3, "#d0c18b");
+    text(ctx, "220", 224, 143, "#294933", 12);
+  }
+
+  for (let row = 0; row < 3; row++)
+  {
+    for (let col = 0; col < 3; col++)
+    {
+      const x = 440 + col * 28;
+      const y = 151 + row * 30;
+
+      box(ctx, x, y, 26, 28, "#829574");
+      frame(ctx, x, y, 26, 28, "#365441");
+      box(ctx, x + 5, y + 9, 16, 2, "#233f37");
+      text(ctx, "17", x + 6, y + 17, "#344b35", 8);
+    }
+  }
+
+  box(ctx, 548, 192, 77, 92, "#1a3538");
+
+  for (let i = 0; i < 7; i++)
+  {
+    box(ctx, 550, 206 + i * 11, 75, 5, "#7b8c6c");
+  }
+
+  line(ctx, 553, 183, 623, 243, "#a3aa82", 3);
+  line(ctx, 560, 188, 560, 270, "#5b7356", 2);
+
+  box(ctx, 42, 289, 54, 10, "#90774e");
+  box(ctx, 340, 289, 69, 10, "#90774e");
+
+  text(
+    ctx,
+    "ЛЕСТНИЦА ПРОДОЛЖАЕТСЯ",
+    209,
+    38,
+    "#b8c4a0",
+    10
+  );
+}
+
+/* ============================================================
+   11. Двор
+   ============================================================ */
+
+function paintYard(ctx)
+{
+  box(ctx, 0, 0, W, H, "#183340");
+
+  for (let i = 0; i < 7; i++)
+  {
+    const x = i * 100 - 20;
+    const top = 35 + (i % 3) * 19;
+
+    box(ctx, x, top, 94, 245, "#335157");
+
+    for (let row = 0; row < 5; row++)
+    {
+      for (let col = 0; col < 3; col++)
+      {
+        box(
+          ctx,
+          x + 12 + col * 26,
+          top + 17 + row * 36,
+          12,
+          18,
+          (row + col + i) % 4 === 0
+            ? "#9a9b67"
+            : "#183542"
+        );
+      }
+    }
+  }
+
+  paintFloor(ctx, "#304c4e", "#233c40");
+  ellipse(ctx, 295, 323, 84, 8, "#4c7473");
+  ellipse(ctx, 486, 343, 95, 5, "#456268");
+
+  door(ctx, 24, 158, 60, 125, "17");
+
+  box(ctx, 118, 147, 86, 135, "#496a55");
+  box(ctx, 112, 137, 98, 14, "#85815a");
+  box(ctx, 130, 171, 63, 53, "#163b40");
+  box(ctx, 127, 226, 70, 8, "#a79e6b");
+  text(ctx, "УЧЁТ", 138, 153, "#d4cf9b", 11);
+
+  box(ctx, 254, 247, 83, 35, "#849374");
+  box(ctx, 263, 231, 65, 19, "#a1a481");
+  box(ctx, 278, 166, 34, 67, "#7f9376");
+  ellipse(ctx, 294, 147, 19, 22, "#9aab87");
+
+  polygon(
+    ctx,
+    [
+      [277, 175],
+      [267, 215],
+      [319, 215],
+      [310, 174]
+    ],
+    "#9aa584"
+  );
+
+  box(ctx, 268, 255, 55, 15, "#7e8e6e");
+
+  if (flag("nameTaken"))
+  {
+    box(ctx, 279, 259, 35, 3, "#405d45");
+    box(ctx, 279, 267, 35, 2, "#405d45");
+  }
+  else if (flag("nameRevealed"))
+  {
+    box(ctx, 268, 255, 55, 15, "#c0a65f");
+    text(ctx, "НИНА", 277, 258, "#424a30", 9);
+  }
+
+  line(ctx, 205, 192, 205, 277, "#a0a17e", 3);
+  line(ctx, 235, 192, 235, 277, "#a0a17e", 3);
+  line(ctx, 205, 192, 235, 192, "#a0a17e", 3);
+  box(ctx, 213, 232, 16, 34, "#394a40");
+  box(ctx, 210, 266, 23, 5, "#99875a");
+
+  box(ctx, 353, 188, 91, 96, "#875448");
+  box(ctx, 360, 198, 76, 38, "#254d59");
+  box(ctx, 365, 241, 67, 40, "#43574a");
+  box(ctx, 394, 241, 3, 40, "#bcaa76");
+  text(ctx, "—", 389, 204, "#d0ce9b", 18);
+
+  door(ctx, 518, 174, 77, 111, "ТЕПЛО");
+
+  box(ctx, 474, 197, 25, 35, "#788a68");
+  ellipse(ctx, 486, 214, 7, 9, "#203c34");
+
+  if (flag("power"))
+  {
+    ellipse(ctx, 486, 214, 5, 7, "#d3d19b");
+    box(ctx, 527, 180, 57, 5, "#c4ba6b");
+  }
+
+  text(ctx, "ДВОР № 0", 274, 42, "#c2c89c", 12);
+}
+
+/* ============================================================
+   12. Киоск
+   ============================================================ */
+
+function paintKiosk(ctx)
+{
+  box(ctx, 0, 0, W, H, "#657d5d");
+  tiles(ctx, 186, "#48684d", "#35543f");
+  paintFloor(ctx, "#515f45", "#394e38");
+
+  door(ctx, 13, 104, 57, 180, "ДВОР");
+  paper(ctx, 113, 94, 83, 118, 12);
+  text(ctx, "ПРАВИЛА", 122, 102, "#72573f", 10);
+  text(ctx, "ПРИЗНАНИЯ", 117, 115, "#72573f", 9);
+
+  box(ctx, 236, 96, 148, 154, "#294c3e");
+  frame(ctx, 236, 96, 148, 154, "#adb084");
+  box(ctx, 246, 106, 128, 133, "#183a38");
+
+  ellipse(ctx, 309, 155, 20, 25, "#bbc49a");
+  box(ctx, 289, 132, 41, 11, "#61754f");
+  box(ctx, 293, 160, 34, 4, "#2c5143");
+
+  polygon(
+    ctx,
+    [
+      [287, 180],
+      [334, 180],
+      [355, 239],
+      [268, 239]
+    ],
+    "#758e67"
+  );
+
+  box(ctx, 230, 244, 160, 12, "#b9b17b");
+  box(ctx, 238, 256, 144, 29, "#58744e");
+  box(ctx, 289, 232, 46, 7, "#c7c29c");
+  text(ctx, "ОКНО −1", 276, 69, "#e0d59f", 14);
+
+  for (let i = 0; i < 4; i++)
+  {
+    const x = 63 + i * 26;
+
+    box(ctx, x, 246, 20, 8, "#87966e");
+    box(ctx, x + 2, 254, 3, 27, "#37573e");
+    box(ctx, x + 15, 254, 3, 27, "#37573e");
+  }
+
+  box(ctx, 410, 230, 6, 31, "#bec390");
+  line(ctx, 392, 227, 438, 227, "#cbc897", 2);
+  line(ctx, 397, 227, 391, 246, "#c0bd8c");
+  line(ctx, 435, 227, 441, 246, "#c0bd8c");
+  ellipse(ctx, 391, 247, 15, 3, "#b1ad7d");
+  ellipse(ctx, 441, 247, 15, 3, "#b1ad7d");
+  box(ctx, 399, 262, 29, 7, "#82915f");
+
+  door(ctx, 483, 94, 95, 190, "АРХИВ");
+
+  box(
+    ctx,
+    492,
+    138,
+    8,
+    5,
+    flag("ticketStamped") ? "#c4db91" : "#b67b58"
+  );
+
+  text(
+    ctx,
+    "ОБЕД: С 00:00 ДО НАСТУПЛЕНИЯ",
+    219,
+    28,
+    "#cdd39e",
+    9
+  );
+}
+
+/* ============================================================
+   13. Котельная
+   ============================================================ */
+
+function paintBoiler(ctx)
+{
+  box(ctx, 0, 0, W, H, "#484c40");
+  paintFloor(ctx, "#554d37", "#36392b");
+
+  for (let i = 0; i < 4; i++)
+  {
+    const y = 47 + i * 15;
+
+    box(ctx, 81, y, 360, 10, "#85825a");
+    box(ctx, 81, y + 7, 360, 3, "#354637");
+
+    for (let j = 0; j < 5; j++)
+    {
+      box(ctx, 103 + j * 64, y - 3, 5, 16, "#4c5b3f");
+    }
+  }
+
+  pipe(ctx, 228, 95, 17, 188);
+  pipe(ctx, 584, 20, 18, 264);
+  door(ctx, 16, 119, 57, 165, "ДВОР");
+
+  box(ctx, 107, 152, 64, 81, "#82825a");
+  box(ctx, 114, 161, 49, 31, "#253b2f");
+
+  text(
+    ctx,
+    flag("pressure") ? "0001" : "9999",
+    119,
+    171,
+    "#d0cc91",
+    14
+  );
+
+  text(ctx, "ПРОСТИ", 116, 204, "#334a30", 9);
+
+  ellipse(ctx, 238, 171, 29, 29, "#263c2f");
+  ellipse(ctx, 238, 171, 23, 23, "#9c8554");
+  ellipse(ctx, 238, 171, 15, 15, "#495237");
+
+  const angle = flag("pressure") ? Math.PI / 4 : 0;
+  const dx = Math.cos(angle) * 22;
+  const dy = Math.sin(angle) * 22;
+
+  line(
+    ctx,
+    238 - dx,
+    171 - dy,
+    238 + dx,
+    171 + dy,
+    "#cbb16e",
+    5
+  );
+
+  line(
+    ctx,
+    238 + dy,
+    171 - dx,
+    238 - dy,
+    171 + dx,
+    "#cbb16e",
+    5
+  );
+
+  box(ctx, 326, 139, 153, 145, "#30372b");
+  frame(ctx, 326, 139, 153, 145, "#7a7e55");
+  box(ctx, 339, 158, 128, 111, "#14231f");
+
+  if (flag("pressure"))
+  {
+    box(ctx, 350, 184, 104, 76, "#765835");
+    box(ctx, 359, 216, 83, 41, "#b27d40");
+
+    if (!flag("coalTaken"))
+    {
+      polygon(
+        ctx,
+        [
+          [382, 236],
+          [404, 225],
+          [421, 237],
+          [411, 254],
+          [386, 254]
+        ],
+        "#13211c"
+      );
+    }
+  }
+  else
+  {
+    box(ctx, 343, 164, 119, 100, "#5d6343");
+
+    for (let i = 0; i < 6; i++)
+    {
+      box(ctx, 354, 178 + i * 12, 96, 3, "#293e2e");
+    }
+  }
+
+  box(ctx, 475, 100, 88, 62, "#8a7c55");
+  box(ctx, 481, 106, 59, 50, "#425039");
+
+  for (let i = 0; i < 9; i++)
+  {
+    box(ctx, 485, 110 + i * 5, 50, 1, "#79845a");
+  }
+
+  ellipse(ctx, 551, 146, 5, 5, "#d5c17e");
+  text(ctx, "НЕ СКАЗАНО", 341, 117, "#d6c686", 10);
+}
+
+/* ============================================================
+   14. Архив
+   ============================================================ */
+
+function paintArchive(ctx)
+{
+  box(ctx, 0, 0, W, H, "#666e4d");
+  paintFloor(ctx, "#55563b", "#3c4731");
+  door(ctx, 17, 108, 63, 176, "НАЗАД");
+
+  const colors =
+  [
+    "#9b9468",
+    "#73865d",
+    "#aba375",
+    "#7a8157"
+  ];
+
+  for (let shelf = 0; shelf < 3; shelf++)
+  {
+    const y = 77 + shelf * 39;
+
+    box(ctx, 115, y + 31, 294, 6, "#32442f");
+
+    for (let book = 0; book < 19; book++)
+    {
+      const x = 120 + book * 15;
+      const height = 23 + ((book + shelf) % 3) * 3;
+
+      box(
+        ctx,
+        x,
+        y + 30 - height,
+        12,
+        height,
+        colors[(book + shelf) % colors.length]
+      );
+
+      box(ctx, x + 4, y + 18, 4, 2, "#ded194");
+    }
+  }
+
+  box(ctx, 221, 261, 159, 15, "#878052");
+  box(ctx, 229, 276, 10, 29, "#394830");
+  box(ctx, 364, 276, 10, 29, "#394830");
+
+  polygon(
+    ctx,
+    [
+      [247, 230],
+      [300, 221],
+      [301, 258],
+      [247, 265]
+    ],
+    "#d0c58c"
+  );
+
+  polygon(
+    ctx,
+    [
+      [302, 221],
+      [356, 230],
+      [356, 265],
+      [302, 258]
+    ],
+    "#b9b582"
+  );
+
+  line(ctx, 301, 224, 301, 260, "#6b704b", 2);
+
+  for (let i = 0; i < 5; i++)
+  {
+    line(
+      ctx,
+      257,
+      237 + i * 4,
+      292,
+      231 + i * 4,
+      flag("rubbingTaken") ? "#515d39" : "#b4af7d"
+    );
+  }
+
+  box(ctx, 460, 153, 96, 115, "#30482f");
+  frame(ctx, 460, 153, 96, 115, "#98a178");
+  box(ctx, 470, 165, 76, 92, "#73845b");
+  text(ctx, "ЯЧЕЙКА", 480, 176, "#263e27", 10);
+  box(ctx, 479, 196, 57, 17, "#213c2d");
+
+  text(
+    ctx,
+    flag("safeOpen") ? "ОТКР." : "••••",
+    484,
+    200,
+    "#d4ce95",
+    10
+  );
+
+  ellipse(ctx, 510, 236, 12, 12, "#c0b980");
+  line(ctx, 501, 236, 519, 236, "#43593b", 3);
+
+  box(ctx, 443, 54, 70, 79, "#303c29");
+  frame(ctx, 443, 54, 70, 79, "#b19b59");
+  box(ctx, 450, 61, 56, 65, "#80835a");
+  ellipse(ctx, 478, 82, 12, 16, "#ccc08b");
+  box(ctx, 461, 100, 35, 25, "#485d38");
+  box(ctx, 465, 73, 26, 16, "#80835a");
+
+  text(
+    ctx,
+    "НЕ ВЫНОСИТЬ БУДУЩЕЕ ИЗ ЗАЛА",
+    164,
+    30,
+    "#d4d29b",
+    10
+  );
+}
+
+/* ============================================================
+   15. Трамвай
+   ============================================================ */
+
+function paintTram(ctx)
+{
+  box(ctx, 0, 0, W, H, "#65776a");
+  box(ctx, 0, 187, W, 98, "#785949");
+  paintFloor(ctx, "#505c45", "#374b37");
+
+  for (let i = 0; i < 4; i++)
+  {
+    const x = 130 + i * 104;
+
+    windowFrame(ctx, x, 84, 91, 94);
+    box(ctx, x + 7, 123, 78, 48, "#375f61");
+
+    for (let j = 0; j < 4; j++)
+    {
+      box(ctx, x + 12 + j * 18, 133, 8, 12, "#b0ad70");
+    }
+  }
+
+  door(ctx, 20, 111, 72, 173, "ВЫХОД");
+
+  for (let i = 0; i < 3; i++)
+  {
+    const x = 265 + i * 45;
+
+    box(ctx, x, 215, 39, 39, "#75694a");
+    box(ctx, x, 249, 39, 11, "#af935f");
+    box(ctx, x + 4, 260, 5, 22, "#2c4730");
+    box(ctx, x + 29, 260, 5, 22, "#2c4730");
+  }
+
+  line(ctx, 122, 42, 603, 42, "#c0c591", 4);
+  line(ctx, 123, 44, 123, 281, "#aaba8a", 4);
+  line(ctx, 543, 44, 543, 281, "#aaba8a", 4);
+
+  for (let i = 0; i < 6; i++)
+  {
+    const x = 165 + i * 63;
+
+    line(ctx, x, 44, x, 62, "#b9c28e", 2);
+    frame(ctx, x - 7, 62, 15, 18, "#cec798");
+  }
+
+  box(ctx, 322, 44, 8, 15, "#9f9461");
+
+  polygon(
+    ctx,
+    [
+      [310, 65],
+      [343, 65],
+      [353, 98],
+      [300, 98]
+    ],
+    "#c7b36c"
+  );
+
+  ellipse(ctx, 326, 99, 28, 6, "#7b7448");
+
+  if (flag("bellFixed"))
+  {
+    box(ctx, 323, 93, 6, 20, "#dfc17a");
+    ellipse(ctx, 326, 114, 7, 4, "#e2c77f");
+  }
+
+  person(ctx, 487, 283, "#617b64");
+  box(ctx, 473, 151, 29, 9, "#354f42");
+  box(ctx, 469, 157, 37, 4, "#9ba983");
+  box(ctx, 476, 204, 23, 26, "#b49c6b");
+
+  box(ctx, 555, 230, 45, 42, "#3e5542");
+  line(ctx, 578, 230, 586, 189, "#c0bc89", 5);
+  ellipse(ctx, 586, 187, 8, 6, "#9c674b");
+
+  text(
+    ctx,
+    flag("fare") ? "ПРОЕЗД ПОДТВЕРЖДЁН" : "ОПЛАТИТЕ ПРИСУТСТВИЕ",
+    225,
+    18,
+    "#d4d39e",
+    9
+  );
+}
+
+/* ============================================================
+   16. Зал выдачи
+   ============================================================ */
+
+function paintHall(ctx)
+{
+  box(ctx, 0, 0, W, H, "#78805a");
+  box(ctx, 0, 182, W, 100, "#566b49");
+  paintFloor(ctx, "#616242", "#455335");
+
+  for (let x = 23; x < W; x += 77)
+  {
+    box(ctx, x, 20, 12, 263, "#8e9670");
+    box(ctx, x + 12, 20, 3, 263, "#4d6444");
+  }
+
+  door(ctx, 16, 154, 68, 133, "ОБРАТНО");
+
+  box(ctx, 108, 83, 99, 73, "#293e2b");
+  frame(ctx, 108, 83, 99, 73, "#b4b57f");
+  text(ctx, "ВАШ НОМЕР", 122, 94, "#b6c087", 10);
+  text(ctx, "0", 146, 112, "#e1d69d", 29);
+
+  ellipse(ctx, 328, 55, 31, 27, "#d1b66e");
+  ellipse(ctx, 328, 55, 22, 19, "#e6d397");
+
+  for (let i = 0; i < 12; i++)
+  {
+    const angle = i * Math.PI / 6;
+
+    line(
+      ctx,
+      328 + Math.cos(angle) * 33,
+      55 + Math.sin(angle) * 28,
+      328 + Math.cos(angle) * 39,
+      55 + Math.sin(angle) * 33,
+      "#bba663",
+      2
+    );
+  }
+
+  box(ctx, 259, 99, 135, 185, "#435d42");
+  frame(ctx, 259, 99, 135, 185, "#b1b77f");
+  box(ctx, 273, 113, 108, 61, "#1d382b");
+
+  text(ctx, "ВЫДАЧА", 294, 124, "#ccd28f", 15);
+
+  text(
+    ctx,
+    flag("reversal") ? "БЕЗ ПОДПИСИ" : "ОДНО УТРО",
+    287,
+    148,
+    "#a8bf87",
+    10
+  );
+
+  box(ctx, 283, 191, 88, 11, "#142d25");
+  box(ctx, 288, 194, 78, 3, "#879b6a");
+  ellipse(ctx, 327, 233, 20, 17, "#a1a56e");
+  ellipse(ctx, 327, 233, 10, 8, "#d9c582");
+  text(ctx, "НАЗНАЧИТЬ", 290, 261, "#cfd49a", 10);
+
+  for (let i = 0; i < 3; i++)
+  {
+    const x = 445 + i * 43;
+
+    box(ctx, x, 208, 31, 43, "#8b9469");
+    box(ctx, x - 2, 248, 35, 9, "#b1ad78");
+    box(ctx, x + 2, 257, 4, 26, "#405b3a");
+    box(ctx, x + 24, 257, 4, 26, "#405b3a");
+  }
+
+  text(
+    ctx,
+    "НЕ ЗАНИМАЙТЕ ЧУЖОЕ ПРОБУЖДЕНИЕ",
+    208,
+    298,
+    "#aab780",
+    8
+  );
+}
+
+/* ============================================================
+   17. Художественные слои
+   ============================================================ */
+
+const PAINTERS =
+{
+  kitchen: paintKitchen,
+  landing: paintLanding,
+  yard: paintYard,
+  kiosk: paintKiosk,
+  boiler: paintBoiler,
+  archive: paintArchive,
+  tram: paintTram,
+  hall: paintHall
+};
+
+const backgroundCanvas = canvas(W, H);
+const backgroundContext = backgroundCanvas.getContext("2d");
+
+const actorCanvas = canvas(36, 64);
+const actorContext = actorCanvas.getContext("2d");
+
+const shadowCanvas = canvas(44, 12);
+const shadowContext = shadowCanvas.getContext("2d");
+
+const effectsCanvas = canvas(W, H);
+const effectsContext = effectsCanvas.getContext("2d");
+
+backgroundContext.imageSmoothingEnabled = false;
+actorContext.imageSmoothingEnabled = false;
+effectsContext.imageSmoothingEnabled = false;
+
+ellipse(
+  shadowContext,
+  22,
+  6,
+  20,
+  4,
+  "rgba(3, 13, 16, 0.48)"
+);
+
+function paintBackground()
+{
+  const ctx = backgroundContext;
+
+  ctx.clearRect(0, 0, W, H);
+  PAINTERS[state.room](ctx);
+
+  const random =
+    randomGenerator(ROOMS[state.room].seed);
+
+  for (let i = 0; i < 900; i++)
+  {
+    const x = Math.floor(random() * W);
+    const y = Math.floor(random() * H);
+
+    ctx.fillStyle =
+      i % 2
+        ? "rgba(8, 18, 13, 0.10)"
+        : "rgba(230, 222, 169, 0.06)";
+
+    ctx.fillRect(x, y, 1 + (i % 3), 1);
+  }
+
+  const vignette =
+    ctx.createRadialGradient(
+      W / 2,
+      H / 2,
+      90,
+      W / 2,
+      H / 2,
+      390
+    );
+
+  vignette.addColorStop(0, "rgba(0,0,0,0)");
+  vignette.addColorStop(1, "rgba(0,8,15,0.52)");
+
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, W, H);
+
+  backgroundTexture.needsUpdate = true;
+  dirty = false;
+}
+
+function paintActor()
+{
+  const ctx = actorContext;
+  const moving = hero.target !== null;
+
+  const step =
+    moving && !settings.reducedMotion
+      ? Math.sin(hero.phase) * 3
+      : 0;
+
+  const bob =
+    moving && !settings.reducedMotion
+      ? Math.abs(Math.sin(hero.phase)) * 1
+      : 0;
+
+  ctx.clearRect(0, 0, 36, 64);
+  ctx.save();
+  ctx.translate(0, -Math.round(bob));
+
+  box(ctx, 12, 44, 5, 15 + step, "#263537");
+  box(ctx, 21, 44, 5, 15 - step, "#263537");
+  box(ctx, 10, 58 + step, 10, 4, "#101a22");
+  box(ctx, 21, 58 - step, 10, 4, "#101a22");
+
+  polygon(
+    ctx,
+    [
+      [10, 23],
+      [25, 23],
+      [29, 49],
+      [7, 49]
+    ],
+    "#714c49"
+  );
+
+  box(ctx, 12, 24, 11, 24, "#855b50");
+  box(ctx, 17, 27, 2, 21, "#b08c69");
+  box(ctx, 8, 27 + step / 2, 4, 18, "#604743");
+  box(ctx, 25, 27 - step / 2, 4, 18, "#604743");
+  box(ctx, 8, 43 + step / 2, 4, 4, "#c9b698");
+  box(ctx, 25, 43 - step / 2, 4, 4, "#c9b698");
+
+  box(ctx, 14, 18, 8, 7, "#c9b698");
+  box(ctx, 12, 7, 12, 14, "#d0bea0");
+  box(ctx, 10, 5, 14, 6, "#343337");
+  box(ctx, 10, 10, 4, 15, "#343337");
+  box(ctx, 12, 3, 10, 4, "#343337");
+  box(ctx, 23, 12, 3, 5, "#d0bea0");
+  box(ctx, 22, 11, 2, 2, "#263538");
+
+  box(ctx, 11, 22, 16, 4, "#b9b18a");
+  box(ctx, 11, 25, 5, 13, "#a59f7b");
+
+  ctx.restore();
+  actorTexture.needsUpdate = true;
+}
+
+const particleRandom = randomGenerator(1997);
+
+const particles = Array.from(
+  { length: 85 },
+  () =>
+  {
+    return {
+      x: particleRandom() * W,
+      y: particleRandom() * H,
+      speed: 20 + particleRandom() * 45,
+      phase: particleRandom() * Math.PI * 2
+    };
+  }
+);
+
+function paintEffects(time)
+{
+  const ctx = effectsContext;
+  const t = settings.reducedMotion ? 0 : time;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (state.room === "yard")
+  {
+    particles.forEach((particle) =>
+    {
+      const y =
+        (particle.y + t * particle.speed * 2) % H;
+
+      line(
+        ctx,
+        particle.x,
+        y,
+        particle.x - 3,
+        y + 8,
+        "rgba(166,205,196,0.25)"
+      );
+    });
+  }
+
+  if (state.room === "kitchen")
+  {
+    for (let i = 0; i < 8; i++)
+    {
+      const age = (t * 0.3 + i / 8) % 1;
+      const x = 504 + Math.sin(age * 8 + i) * 7;
+      const y = 209 - age * 65;
+
+      ellipse(
+        ctx,
+        x,
+        y,
+        3 + age * 8,
+        2 + age * 3,
+        `rgba(193,214,186,${(1 - age) * 0.13})`
+      );
+    }
+  }
+
+  if (state.room === "boiler" && flag("pressure"))
+  {
+    for (let i = 0; i < 12; i++)
+    {
+      const age = (t * 0.25 + i / 12) % 1;
+      const x = 365 + i * 6 + Math.sin(t + i) * 3;
+      const y = 248 - age * 63;
+
+      box(
+        ctx,
+        x,
+        y,
+        1,
+        2,
+        `rgba(237,181,99,${(1 - age) * 0.5})`
+      );
+    }
+  }
+
+  if (state.room === "archive")
+  {
+    particles.slice(0, 25).forEach((particle) =>
+    {
+      const x = (particle.x + t * 3) % W;
+      const y =
+        particle.y +
+        Math.sin(t * 0.4 + particle.phase) * 4;
+
+      box(ctx, x, y, 1, 1, "rgba(224,216,157,0.28)");
+    });
+  }
+
+  if (state.room === "hall")
+  {
+    const glow =
+      0.035 + Math.sin(t * 0.7) * 0.015;
+
+    ellipse(
+      ctx,
+      328,
+      55,
+      64,
+      45,
+      `rgba(242,225,151,${glow})`
+    );
+  }
+
+  activeSpots().forEach((entry) =>
+  {
+    if (zonesVisible || hovered === entry.id)
+    {
+      const [x, y, width, height] = entry.rect;
+
+      ctx.strokeStyle =
+        hovered === entry.id
+          ? "rgba(235,220,157,0.85)"
+          : "rgba(186,210,151,0.5)";
+
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.strokeRect(x + 0.5, y + 0.5, width, height);
+      ctx.setLineDash([]);
+
+      if (zonesVisible)
+      {
+        box(ctx, x, y - 10, 11, 10, "#182a25");
+
+        text(
+          ctx,
+          String(activeSpots().indexOf(entry) + 1),
+          x + 2,
+          y - 9,
+          "#e3d79e",
+          8
+        );
+      }
+    }
+  });
+
+  effectsTexture.needsUpdate = true;
+}
+
+/* ============================================================
+   18. Three.js: ортографическая 2D-сцена
+   ============================================================ */
+
+let renderer;
+
+try
+{
+  renderer = new THREE.WebGLRenderer(
+    {
+      antialias: false,
+      alpha: false,
+      powerPreference: "low-power"
+    }
+  );
+}
+catch (error)
+{
+  $("#loading .panel").textContent =
+    "Не удалось создать WebGL-контекст. " +
+    "Попробуйте современный браузер " +
+    "с включённым аппаратным ускорением.";
+
+  throw error;
+}
+
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.domElement.setAttribute(
+  "aria-label",
+  "Пиксельная игровая сцена"
+);
+
+$("#viewport").appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#0b141b");
+
+const camera = new THREE.OrthographicCamera(
+  0,
+  W,
+  H,
+  0,
+  0.1,
+  100
+);
+
+camera.position.z = 20;
+
+function textureFor(source)
+{
+  const texture = new THREE.CanvasTexture(source);
+
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  return texture;
+}
+
+function plane(width, height, material, order)
+{
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    material
+  );
+
+  mesh.renderOrder = order;
+  scene.add(mesh);
+
+  return mesh;
+}
+
+function imageMaterial(texture, transparent = false)
+{
+  return new THREE.MeshBasicMaterial(
+    {
+      map: texture,
+      transparent,
+      depthTest: false,
+      depthWrite: false
+    }
+  );
+}
+
+const backgroundTexture = textureFor(backgroundCanvas);
+const actorTexture = textureFor(actorCanvas);
+const shadowTexture = textureFor(shadowCanvas);
+const effectsTexture = textureFor(effectsCanvas);
+
+const backgroundMesh = plane(
+  W,
+  H,
+  imageMaterial(backgroundTexture),
+  0
+);
+
+backgroundMesh.position.set(W / 2, H / 2, 0);
+
+const shadowMesh = plane(
+  44,
+  12,
+  imageMaterial(shadowTexture, true),
+  1
+);
+
+const actorMesh = plane(
+  36,
+  64,
+  imageMaterial(actorTexture, true),
+  2
+);
+
+const effectsMesh = plane(
+  W,
+  H,
+  imageMaterial(effectsTexture, true),
+  3
+);
+
+effectsMesh.position.set(W / 2, H / 2, 3);
+
+const fadeMaterial = new THREE.MeshBasicMaterial(
+  {
+    color: "#081119",
+    transparent: true,
+    opacity: 0,
+    depthTest: false,
+    depthWrite: false
+  }
+);
+
+const fadeMesh = plane(W, H, fadeMaterial, 4);
+fadeMesh.position.set(W / 2, H / 2, 4);
+
+function positionActor()
+{
+  const scale =
+    0.94 + ((hero.y - FLOOR.top) / 46) * 0.12;
+
+  actorMesh.scale.set(
+    scale * hero.facing,
+    scale,
+    1
+  );
+
+  actorMesh.position.set(
+    Math.round(hero.x),
+    H - Math.round(hero.y) + 32 * scale,
+    2
+  );
+
+  shadowMesh.position.set(
+    Math.round(hero.x),
+    H - Math.round(hero.y) + 1,
+    1
+  );
+
+  shadowMesh.scale.set(scale, scale, 1);
+}
+
+/* ============================================================
+   19. Панели и реплики
+   ============================================================ */
+
+function showPanel(name)
+{
+  PANEL_IDS.forEach((id) =>
+  {
+    $("#" + id).hidden = id !== name;
+  });
+
+  ui.mode = name;
+  ui.safeDigits = null;
+  stopWalking();
+}
+
+function say(speaker, lines, after = null)
+{
+  const list = Array.isArray(lines) ? lines : [lines];
+
+  ui.speech =
+  {
+    speaker,
+    lines: list,
+    index: 0,
+    after
+  };
+
+  showPanel("speech");
+  showSpeechLine();
+}
+
+function showSpeechLine()
+{
+  const speech = ui.speech;
+
+  if (!speech)
+  {
+    return;
+  }
+
+  $("#speaker").textContent = speech.speaker;
+
+  $("#speech-text").textContent =
+    speech.lines[speech.index];
+
+  $("#speech-next").textContent =
+    speech.index < speech.lines.length - 1
+      ? "Дальше · пробел"
+      : "Закрыть · пробел";
+
+  $("#speech-next").focus(
+    { preventScroll: true }
+  );
+}
+
+function nextSpeech()
+{
+  if (ui.mode !== "speech" || !ui.speech)
+  {
+    return;
+  }
+
+  ui.speech.index++;
+
+  if (ui.speech.index < ui.speech.lines.length)
+  {
+    showSpeechLine();
+    return;
+  }
+
+  const after = ui.speech.after;
+
+  ui.speech = null;
+  showPanel(null);
+
+  if (after)
+  {
+    after();
+  }
+
+  commit();
+}
+
+function choose(title, message, options, keypad = false)
+{
+  showPanel("choice");
+
+  $("#choice-title").textContent = title;
+  $("#choice-text").textContent = message;
+
+  const container = $("#options");
+
+  container.replaceChildren();
+  container.className = keypad ? "keypad" : "";
+
+  options.forEach((option) =>
+  {
+    const button = document.createElement("button");
+
+    button.textContent = option.text;
+    button.disabled = option.disabled === true;
+
+    button.addEventListener("click", () =>
+    {
+      sound.unlock();
+      showPanel(null);
+      option.run();
+      commit();
+    });
+
+    container.appendChild(button);
+  });
+
+  const first =
+    container.querySelector("button:not(:disabled)");
+
+  if (first)
+  {
+    first.focus({ preventScroll: true });
+  }
+}
+
+function openJournal()
+{
+  if (!canAct() && ui.mode !== "journal")
+  {
+    return;
+  }
+
+  if (ui.mode === "journal")
+  {
+    showPanel(null);
+    return;
+  }
+
+  const container = $("#journal-content");
+
+  container.replaceChildren();
+
+  state.journal.forEach((id) =>
+  {
+    const record = NOTES[id];
+    const article = document.createElement("article");
+    const heading = document.createElement("h3");
+    const paragraph = document.createElement("p");
+
+    article.className = "entry";
+    heading.textContent = record.title;
+    paragraph.textContent = record.text;
+
+    article.append(heading, paragraph);
+    container.appendChild(article);
+  });
+
+  showPanel("journal");
+  $("#journal-close").focus({ preventScroll: true });
+}
+
+function openHelp()
+{
+  if (ui.mode === "help")
+  {
+    showPanel(null);
+    return;
+  }
+
+  if (started && !canAct())
+  {
+    return;
+  }
+
+  if (!started)
+  {
+    return;
+  }
+
+  showPanel("help");
+  $("#help-close").focus({ preventScroll: true });
+}
+
+/* ============================================================
+   20. Инвентарь
+   ============================================================ */
+
+function setVerb(next)
+{
+  if (!VERBS.includes(next))
+  {
+    return;
+  }
+
+  stopWalking();
+  verb = next;
+
+  if (verb !== "use")
+  {
+    selected = null;
+  }
+
+  syncUi();
+}
+
+function renderInventory()
+{
+  const container = $("#inventory");
+
+  container.replaceChildren();
+
+  if (state.inventory.length === 0)
+  {
+    const empty = document.createElement("span");
+
+    empty.className = "empty";
+    empty.textContent = "В кармане только ключ от вчера.";
+
+    container.appendChild(empty);
+    return;
+  }
+
+  state.inventory.forEach((id) =>
+  {
+    const item = ITEMS[id];
+    const button = document.createElement("button");
+    const icon = document.createElement("span");
+    const label = document.createElement("span");
+
+    button.className =
+      "item" + (selected === id ? " active" : "");
+
+    button.title = item.description;
+    icon.className = "item-icon";
+    icon.textContent = item.icon;
+    label.textContent = item.name;
+
+    button.append(icon, label);
+
+    button.addEventListener("click", () =>
+    {
+      if (!canAct())
+      {
+        return;
+      }
+
+      stopWalking();
+
+      if (verb === "look")
+      {
+        say("НИНА", item.description);
+        return;
+      }
+
+      if (selected && selected !== id)
+      {
+        if (combineItems(selected, id))
+        {
+          return;
+        }
+      }
+
+      selected = selected === id ? null : id;
+      verb = selected ? "use" : "walk";
+      syncUi();
+    });
+
+    button.addEventListener("contextmenu", (event) =>
+    {
+      event.preventDefault();
+
+      if (canAct())
+      {
+        say("НИНА", item.description);
+      }
+    });
+
+    container.appendChild(button);
+  });
+}
+
+function combineItems(first, second)
+{
+  const pair = new Set([first, second]);
+
+  if (pair.has("stamp") && pair.has("ticket"))
+  {
+    removeItem("ticket");
+    addItem("validTicket");
+    setFlag("ticketStamped");
+    note("ticketStamped");
+
+    selected = null;
+    sound.effect("stamp");
+
+    say(
+      "НИНА",
+      [
+        "Я ставлю печать. Она ударяет по столу " +
+        "так громко, будто внизу закрыли станцию метро.",
+        "«ПРОЖИВАЕТ. ОДНО УТРО». " +
+        "Оборот остаётся пустым."
+      ]
+    );
+
+    commit();
+    return true;
+  }
+
+  return false;
+}
+
+/* ============================================================
+   21. Описания мира
+   ============================================================ */
+
+const LOOK =
+{
+  kitchen:
+  {
+    ticket:
+      "Я вижу собственный почерк на чужом бланке. " +
+      "«Утро получить лично». Номер — ноль.",
+
+    spoon:
+      "Я когда-то вырезала на ручке дверь. " +
+      "Не помню зачем. Край ложки сточен как отвёртка.",
+
+    jar:
+      "Я узнаю банку из-под берёзового сока. " +
+      "В ней отражается потолок на этаж выше.",
+
+    kettle:
+      "Я не вижу ни пламени, ни провода. Чайник " +
+      "кипит вчерашним паром. Его можно удержать банкой.",
+
+    window:
+      "Я смотрю на улицу внутри стены. По ней " +
+      "идёт женщина с моей сумкой. Она идёт домой " +
+      "уже третий час и не приближается.",
+
+    calendar:
+      "Я отрываю уголок листа. Под четвергом — " +
+      "четверг. Бумага сопротивляется, словно " +
+      "я тяну её из чьих-то сжатых пальцев.",
+
+    exit:
+      "Я слышу за дверью, как соседка " +
+      "пересчитывает пустые ступени."
+  },
+
+  landing:
+  {
+    neighbor:
+      "Я помню фотографию Марии Ильиничны " +
+      "на поминальном столе. Здесь она моложе " +
+      "фотографии, но старше лестницы.",
+
+    panel: () =>
+      flag("fuseTaken")
+        ? "Я уже вынула целую пробку. Остальные " +
+          "гнёзда подписаны названиями времён года."
+        : "Я вижу один плоский винт. Щиток " +
+          "не заперт, просто очень давно не открывался.",
+
+    mailboxes:
+      "Я читаю номера: 17, 17, 17. В одном ящике " +
+      "лежит снег. В другом — запах палёного молока. " +
+      "Третий отвечает моим кашлем.",
+
+    wall:
+      "Я читаю объявления сквозь объявления. " +
+      "«Пропало завтра». «Нашедшего не будить». " +
+      "«Оплата за свет производится воспоминаниями».",
+
+    home:
+      "Я узнаю свою дверь по вмятине от табуретки. " +
+      "На косяке зарубки моего роста, хотя я " +
+      "въехала сюда уже взрослой.",
+
+    down:
+      "Я вижу мокрые ступени. Вода течёт вверх, " +
+      "но следы на ней направлены вниз."
+  },
+
+  yard:
+  {
+    statue: () =>
+    {
+      if (flag("nameTaken"))
+      {
+        return "Я вижу два пустых отверстия. " +
+          "Без таблички памятник перестал " +
+          "делать вид, что знает меня.";
+      }
+
+      if (flag("nameRevealed"))
+      {
+        return "Я читаю под размокшей краской: " +
+          "«НИНА». Латунная пластинка держится " +
+          "на честном слове.";
+      }
+
+      return "Я не могу разглядеть лицо памятника. " +
+        "Табличка закрашена многими слоями. " +
+        "Краска свежая, хотя пахнет моим детством.";
+    },
+
+    socket: () =>
+      flag("power")
+        ? "Я слышу в патроне ровное дыхание " +
+          "котельной. Пробка подошла."
+        : "Я вижу пустой керамический патрон. " +
+          "От него провод уходит к двери котельной.",
+
+    boilerDoor:
+      "Я читаю: «Тепло производится из того, " +
+      "что вы не решились сказать». Замок электрический.",
+
+    kioskDoor:
+      "Я вижу окошко регистрации. Над ним " +
+      "нарисован глаз, закрытый сургучной печатью.",
+
+    tramDoor:
+      "Я вижу вагон без рельсов. Рельсы появляются " +
+      "под ним с задержкой, как следы на мокром полу.",
+
+    house:
+      "Я смотрю на окна своего подъезда. " +
+      "Каждое освещает отдельную кухню, " +
+      "но во всех стоит один и тот же чайник.",
+
+    swing:
+      "Я вижу пальто на качелях. Ветер " +
+      "раскачивает не его, а пустое место рядом. " +
+      "Карман пальто набит билетами в один конец."
+  },
+
+  kiosk:
+  {
+    clerk:
+      "Я не могу поймать её взгляд. Когда " +
+      "я смотрю в глаза, они оказываются " +
+      "двумя аккуратно заполненными графами.",
+
+    archiveDoor:
+      "Я читаю: «Хранить до наступления». " +
+      "Вместо замка — щель для подтверждения присутствия.",
+
+    rules:
+      "Я читаю правила:\n" +
+      "1. Имя должно иметь вес.\n" +
+      "2. Присутствие заверяет присутствующий.\n" +
+      "3. Пустой оборот принадлежит учреждению.",
+
+    scale:
+      "Я вижу, как чаши весов качаются без груза. " +
+      "На одной лежит написанное «я». " +
+      "На другой — произнесённое.",
+
+    queue:
+      "Я вижу пустые стулья. На каждом " +
+      "медленно разглаживается вмятина, " +
+      "словно сидящий только что ушёл.",
+
+    exit:
+      "Я чувствую из двери холодный запах " +
+      "мокрого двора и перегретого трамвая."
+  },
+
+  boiler:
+  {
+    valve: () =>
+      flag("pressure")
+        ? "Я выставила рабочее давление. " +
+          "Кран больше не пытается повернуться обратно."
+        : "Я пробую кран рукой. Он застрял. " +
+          "В ступице есть прорезь под плоский инструмент.",
+
+    furnace: () =>
+      flag("pressure")
+        ? flag("coalTaken")
+          ? "Я вижу, как в топке догорает слово «если»."
+          : "Я вижу холодный чёрный уголь " +
+            "посреди огня. Он не горит, а слушает."
+        : "Я вижу закрытую заслонку. На ней " +
+          "выбито: «Рабочее давление — четверть оборота».",
+
+    radio:
+      "Я слышу под шипением спокойный голос. " +
+      "Он ждёт, пока я начну слушать.",
+
+    pipes:
+      "Я читаю бирки: «Мама, я…», «Прости, что…», " +
+      "«Я хотел сказать…». Трубы горячее " +
+      "там, где предложение короче.",
+
+    meter:
+      "Я вижу счётчик извинений. Он считает " +
+      "не произнесённые слова, а годы " +
+      "между возможностью и решимостью.",
+
+    exit:
+      "Я вижу свет из двора. Он падает " +
+      "на ступени так, будто это лестница из бумаги."
+  },
+
+  archive:
+  {
+    ledger: () =>
+    {
+      note("archive");
+
+      return flag("rubbingTaken")
+        ? "Я уже проявила скрытое правило. " +
+          "На странице остался отпечаток ладони, " +
+          "которой я её придерживала."
+        : "Я не вижу чернил, но чувствую " +
+          "вдавленные строки. Мягкий уголь " +
+          "мог бы проявить нажим.";
+    },
+
+    safe: () =>
+      flag("safeOpen")
+        ? "Я открыла ячейку. Внутри пахнет " +
+          "колокольным звоном после его окончания."
+        : "Я вижу четыре цифровых колёсика. " +
+          "Под ними табличка: «Не время. Номер».",
+
+    shelves:
+      "Я читаю корешки: «Не состоялось, 1984», " +
+      "«Почти, 1991», «Потом, бессрочно». " +
+      "Моя папка слишком толстая для одной жизни.",
+
+    portrait:
+      "Я вижу человека с закрашенным лицом. " +
+      "Под портретом: «Исполняющий отсутствие». " +
+      "Слой краски дышит ровнее меня.",
+
+    exit:
+      "Я слышу из киоска шелест талонов. " +
+      "Он похож на дождь, который решили пронумеровать."
+  },
+
+  tram:
+  {
+    conductor:
+      "Я вижу на его кителе следы множества " +
+      "снятых номеров. В сумке шевелятся " +
+      "билеты, пробитые с обратной стороны.",
+
+    bell: () =>
+      flag("bellFixed")
+        ? "Я вернула колоколу язык. " +
+          "Теперь он едва заметно дрожит."
+        : "Я вижу пустое крепление внутри колокола. " +
+          "Без языка он не может назвать остановку.",
+
+    console:
+      "Я держу руку над рычагом. На нём " +
+      "две надписи: «Отправление» и «Согласие». " +
+      "Одна проступает сквозь другую.",
+
+    window:
+      "Я вижу свою кухню в соседней минуте. " +
+      "Там я всё ещё стою у двери " +
+      "и не решаюсь войти.",
+
+    seat:
+      "Я касаюсь тёплого сиденья. На спинке " +
+      "выцарапано: «Не уступайте место " +
+      "собственной пустоте».",
+
+    exit:
+      "Я могу выйти обратно во двор. " +
+      "Этот маршрут ещё не стал обязательным."
+  },
+
+  hall:
+  {
+    machine:
+      "Я читаю условия мелким шрифтом: " +
+      "«Одно утро в обмен на бессрочную ночную смену». " +
+      "Слово «бессрочную» напечатано цветом бумаги.",
+
+    sun:
+      "Я смотрю на солнце. У него есть инвентарный " +
+      "номер и след от сорванной пломбы. Оно " +
+      "пытается согреть только тех, кто уже учтён.",
+
+    chairs:
+      "Я вижу на стульях одинаковые пальто. " +
+      "Из каждого рукава торчит бумажный номер. " +
+      "Все номера начинаются с моего имени.",
+
+    board:
+      "Я читаю на табло свой нулевой номер. " +
+      "Он загорается раньше, чем я успеваю " +
+      "на него посмотреть.",
+
+    exit:
+      "Я могу вернуться. Даже здесь путь назад " +
+      "ещё не признали служебной ошибкой."
+  }
+};
+
+/* ============================================================
+   22. Осмотр и доступные объекты
+   ============================================================ */
+
+function activeSpots()
+{
+  return ROOMS[state.room].spots.filter(
+    (entry) => !entry.visible || entry.visible()
+  );
+}
+
+function findSpot(id)
+{
+  return activeSpots().find(
+    (entry) => entry.id === id
+  );
+}
+
+function hitSpot(point)
+{
+  return activeSpots()
+    .filter(
+      (entry) => inside(entry.rect, point)
+    )
+    .sort(
+      (first, second) =>
+      {
+        const firstArea =
+          first.rect[2] * first.rect[3];
+
+        const secondArea =
+          second.rect[2] * second.rect[3];
+
+        return firstArea - secondArea;
+      }
+    )[0] || null;
+}
+
+function describeObject(id)
+{
+  const roomDescriptions = LOOK[state.room];
+  const description = roomDescriptions[id];
+
+  if (typeof description === "function")
+  {
+    say("НИНА", description());
+  }
+  else if (description)
+  {
+    say("НИНА", description);
+  }
+  else
+  {
+    say(
+      "НИНА",
+      "Я смотрю внимательнее. Здесь всё " +
+      "устроено так, чтобы я усомнилась " +
+      "в собственном присутствии."
+    );
+  }
+}
+
+/* ============================================================
+   23. Сбор предметов
+   ============================================================ */
+
+function takeKitchenItem(id)
+{
+  const available =
+  {
+    ticket:
+    {
+      flag: "ticketTaken",
+      note: "ticket",
+      message:
+        "Я беру талон. Бумага прилипает " +
+        "к пальцам, словно меня уже " +
+        "давно держали за эту сторону."
+    },
+
+    spoon:
+    {
+      flag: "spoonTaken",
+      message:
+        "Я прячу ложку в карман. " +
+        "На секунду в стене появляется " +
+        "дверь размером с её ручку."
+    },
+
+    jar:
+    {
+      flag: "jarTaken",
+      message:
+        "Я снимаю банку с полки. " +
+        "Её тень остаётся на месте " +
+        "и закрывает невидимую крышку."
+    }
+  };
+
+  const record = available[id];
+
+  if (!record || flag(record.flag))
+  {
+    return false;
+  }
+
+  setFlag(record.flag);
+  addItem(id);
+
+  if (record.note)
+  {
+    note(record.note);
+  }
+
+  say("НИНА", record.message);
+
+  return true;
+}
+
+function takeName()
+{
+  if (flag("nameTaken"))
+  {
+    say(
+      "НИНА",
+      "Я уже забрала своё имя. " +
+      "Второго под табличкой нет."
+    );
+
+    return;
+  }
+
+  if (!flag("nameRevealed"))
+  {
+    say(
+      "НИНА",
+      "Я поддеваю край краски ногтем. " +
+      "Под ним ещё одна краска. " +
+      "Нужно размочить вчерашний слой."
+    );
+
+    return;
+  }
+
+  setFlag("nameTaken");
+  addItem("name");
+  note("name");
+
+  say(
+    "НИНА",
+    [
+      "Я снимаю латунную пластинку. " +
+      "Она тяжелее, чем должна быть.",
+      "Памятник поворачивается ко мне спиной. " +
+      "Я не вижу движения, только результат."
+    ]
+  );
+}
+
+function openElectricalPanel()
+{
+  if (flag("fuseTaken"))
+  {
+    say(
+      "НИНА",
+      "Я уже вынула единственную целую пробку. " +
+      "Остальные гнёзда заполнены пылью."
+    );
+
+    return;
+  }
+
+  if (!has("spoon"))
+  {
+    say(
+      "НИНА",
+      "Я не могу повернуть плоский винт пальцами. " +
+      "Мне нужен тонкий металлический край."
+    );
+
+    return;
+  }
+
+  setFlag("fuseTaken");
+  addItem("fuse");
+  note("fuse");
+
+  sound.effect("door");
+
+  say(
+    "НИНА",
+    [
+      "Я поворачиваю винт краем ложки. " +
+      "Дверца открывается внутрь стены.",
+      "Я выкручиваю целую пробку. " +
+      "Из щитка доносится вздох: " +
+      "«Следующий этаж временно отменён»."
+    ]
+  );
+}
+
+function takeCoal()
+{
+  if (!flag("pressure"))
+  {
+    say(
+      "НИНА",
+      "Я касаюсь холодной заслонки. " +
+      "Она не откроется, пока давление " +
+      "не станет рабочим."
+    );
+
+    return;
+  }
+
+  if (flag("coalTaken"))
+  {
+    say(
+      "НИНА",
+      "Я уже взяла уголь. " +
+      "В топке осталось только " +
+      "начало чужого признания."
+    );
+
+    return;
+  }
+
+  setFlag("coalTaken");
+  addItem("coal");
+  note("coal");
+
+  say(
+    "НИНА",
+    [
+      "Я протягиваю руку. Пламя отступает, " +
+      "как занавеска от открытого окна.",
+      "Я беру холодный уголь. Он шепчет: " +
+      "«Я ведь хотел…» — и замолкает " +
+      "ровно там, где должна начаться правда."
+    ]
+  );
+}
+
+function takeTongue()
+{
+  if (!flag("safeOpen"))
+  {
+    openSafe();
+    return;
+  }
+
+  if (flag("tongueTaken"))
+  {
+    say(
+      "НИНА",
+      "Я заглядываю в пустую ячейку. " +
+      "Из неё больше нечего вынимать, " +
+      "кроме тишины."
+    );
+
+    return;
+  }
+
+  setFlag("tongueTaken");
+  addItem("tongue");
+  note("tongue");
+
+  say(
+    "НИНА",
+    [
+      "Я нахожу металлический язык колокола. " +
+      "Он лежит на ватной подушке, " +
+      "как очень важная улика.",
+      "Я поднимаю его. Во всём архиве " +
+      "одновременно переворачиваются страницы."
+    ]
+  );
+}
+
+function takeObject(id)
+{
+  if (
+    state.room === "kitchen" &&
+    takeKitchenItem(id)
+  )
+  {
+    return;
+  }
+
+  const key = state.room + ":" + id;
+
+  switch (key)
+  {
+    case "yard:statue":
+      takeName();
+      return;
+
+    case "landing:panel":
+      if (flag("fuseTaken"))
+      {
+        describeObject(id);
+      }
+      else
+      {
+        say(
+          "НИНА",
+          "Я не могу достать пробку через дверцу. " +
+          "Сначала нужно применить к винту " +
+          "что-нибудь плоское."
+        );
+      }
+
+      return;
+
+    case "boiler:furnace":
+      takeCoal();
+      return;
+
+    case "archive:safe":
+      takeTongue();
+      return;
+
+    case "archive:ledger":
+      say(
+        "НИНА",
+        "Я тяну книгу к себе. Стол двигается " +
+        "вместе с ней, а пол — вместе со столом. " +
+        "Проще забрать только скрытую строку."
+      );
+
+      return;
+
+    case "tram:bell":
+      say(
+        "НИНА",
+        "Я не стану снимать колокол. " +
+        "Ему нужно вернуть недостающую часть."
+      );
+
+      return;
+
+    case "hall:sun":
+      say(
+        "НИНА",
+        "Я поднимаю руку. Солнце отодвигается " +
+        "ровно на длину моей ладони."
+      );
+
+      return;
+
+    default:
+      say(
+        "НИНА",
+        "Я не могу унести это с собой. " +
+        "В кармане оно стало бы частью дома."
+      );
+  }
+}
+
+/* ============================================================
+   24. Основные предметные головоломки
+   ============================================================ */
+
+function captureSteam()
+{
+  if (!has("jar"))
+  {
+    say(
+      "НИНА",
+      "Я пытаюсь удержать пар ладонями. " +
+      "Пальцы на мгновение становятся " +
+      "прозрачными. Нужна банка с крышкой."
+    );
+
+    return;
+  }
+
+  removeItem("jar");
+  addItem("steam");
+  note("steam");
+
+  selected = null;
+
+  say(
+    "НИНА",
+    [
+      "Я подставляю банку под носик чайника. " +
+      "Внутри появляется запотевшее окно.",
+      "Я закрываю крышку. По стеклу " +
+      "с другой стороны проводят пальцем: " +
+      "«ЕЩЁ НЕ ПОЗДНО»."
+    ]
+  );
+}
+
+function revealName()
+{
+  if (flag("nameRevealed"))
+  {
+    say(
+      "НИНА",
+      "Я уже размочила краску. " +
+      "Пар лучше оставить для того, " +
+      "что ещё пытается забыться."
+    );
+
+    return;
+  }
+
+  if (!has("steam"))
+  {
+    return;
+  }
+
+  removeItem("steam");
+  addItem("jar");
+  setFlag("nameRevealed");
+
+  selected = null;
+
+  say(
+    "НИНА",
+    [
+      "Я выпускаю вчерашний пар на табличку. " +
+      "Краска стекает вверх тонкими нитями.",
+      "Под ней проступает «НИНА». " +
+      "Я слышу, как во дворе кто-то " +
+      "впервые правильно произносит моё имя."
+    ]
+  );
+}
+
+function registerName()
+{
+  if (flag("registered"))
+  {
+    say(
+      "СЛУЖАЩАЯ",
+      "Я уже признала ваше присутствие. " +
+      "Повторное присутствие оплачивается " +
+      "отдельной жизнью."
+    );
+
+    return;
+  }
+
+  if (!has("name"))
+  {
+    say(
+      "СЛУЖАЩАЯ",
+      "Я слышу, как вы называете себя. " +
+      "Но устное имя ничего не весит. " +
+      "Мне нужно то, которое можно положить на весы."
+    );
+
+    return;
+  }
+
+  setFlag("registered");
+  addItem("stamp");
+  note("clerk");
+
+  selected = null;
+
+  say(
+    "СЛУЖАЩАЯ",
+    [
+      "Я принимаю это имя к сведению. " +
+      "Не оставляйте его здесь: " +
+      "у нас быстро привыкают к чужому.",
+      "Я выдаю вам штамп «ПРОЖИВАЕТ». " +
+      "Поставьте его на талон сами.",
+      "Я могу подтвердить ваш адрес. " +
+      "За присутствие придётся ответить вам."
+    ]
+  );
+}
+
+function supplyPower()
+{
+  if (flag("power"))
+  {
+    say(
+      "НИНА",
+      "Я уже вернула питание. " +
+      "Пробка тихо гудит на своём месте."
+    );
+
+    return;
+  }
+
+  if (!has("fuse"))
+  {
+    return;
+  }
+
+  removeItem("fuse");
+  setFlag("power");
+  note("power");
+
+  selected = null;
+  sound.effect("stamp");
+
+  say(
+    "НИНА",
+    [
+      "Я вкручиваю пробку. В окнах " +
+      "по очереди загораются чужие кухни.",
+      "Из-под земли приходит гул. " +
+      "Дверь котельной отпускает замок."
+    ]
+  );
+}
+
+function adjustPressure()
+{
+  if (flag("pressure"))
+  {
+    say(
+      "НИНА",
+      "Я оставляю кран в рабочем положении. " +
+      "Иногда достаточно не поворачивать дальше."
+    );
+
+    return;
+  }
+
+  if (!has("spoon"))
+  {
+    say(
+      "НИНА",
+      "Я не могу сдвинуть кран рукой. " +
+      "В ступице есть узкая прорезь."
+    );
+
+    return;
+  }
+
+  setFlag("pressure");
+  note("pressure");
+
+  selected = null;
+  sound.effect("door");
+
+  say(
+    "НИНА",
+    [
+      "Я вставляю ручку ложки в прорезь " +
+      "и поворачиваю кран на четверть оборота.",
+      "Из труб вырывается одно длинное «я». " +
+      "Заслонка топки открывается."
+    ]
+  );
+}
+
+function revealLedger()
+{
+  if (flag("rubbingTaken"))
+  {
+    say(
+      "НИНА",
+      "Я уже проявила эту строку. " +
+      "Ещё один оттиск не сделает её правдивее."
+    );
+
+    return;
+  }
+
+  if (!has("coal"))
+  {
+    say(
+      "НИНА",
+      "Я чувствую вдавленные буквы. " +
+      "Для них нужен мягкий чёрный след."
+    );
+
+    return;
+  }
+
+  setFlag("rubbingTaken");
+  addItem("rubbing");
+  note("archive");
+  note("rubbing");
+
+  selected = null;
+
+  say(
+    "НИНА",
+    [
+      "Я нахожу под переплётом лист промокашки " +
+      "и осторожно провожу по нему углём.",
+      "«УТРО ПРИНАДЛЕЖИТ ПРОСНУВШЕМУСЯ. " +
+      "ПОДПИСЬ УЧРЕЖДЕНИЯ НЕ ТРЕБУЕТСЯ».",
+      "Я переворачиваю лист. На обороте " +
+      "напечатаны правила, которые " +
+      "велели не читать с этой стороны."
+    ]
+  );
+}
+
+function repairBell()
+{
+  if (flag("bellFixed"))
+  {
+    sound.effect("bell");
+
+    say(
+      "НИНА",
+      "Я касаюсь колокола. Он отвечает " +
+      "словом «дальше», хотя я слышу только звон."
+    );
+
+    return;
+  }
+
+  if (!has("tongue"))
+  {
+    return;
+  }
+
+  removeItem("tongue");
+  setFlag("bellFixed");
+
+  selected = null;
+  sound.effect("bell");
+
+  say(
+    "КОНДУКТОР",
+    [
+      "Я узнаю этот звук. Мы раньше " +
+      "останавливались по нему у каждого дома.",
+      "Теперь вагон может назвать остановку. " +
+      "Когда будете готовы, потяните рычаг."
+    ]
+  );
+}
+
+function payFare()
+{
+  if (flag("fare"))
+  {
+    say(
+      "КОНДУКТОР",
+      "Я уже отметил ваше присутствие. " +
+      "До утра можно ехать сколько угодно раз."
+    );
+
+    return;
+  }
+
+  if (!has("validTicket"))
+  {
+    say(
+      "КОНДУКТОР",
+      "Я принимаю только заверенные талоны. " +
+      "Сначала подтвердите, что проживаете."
+    );
+
+    return;
+  }
+
+  setFlag("fare");
+  note("conductor");
+
+  selected = null;
+  sound.effect("stamp");
+
+  say(
+    "КОНДУКТОР",
+    [
+      "Я пробью талон с пустой стороны. " +
+      "Саму бумагу оставьте себе.",
+      "До Зала выдачи утра. " +
+      "Обратно — пока вы ещё помните дорогу."
+    ]
+  );
+}
+
+function revealMachineRule()
+{
+  if (!has("rubbing"))
+  {
+    say(
+      "АВТОМАТ",
+      "Я не могу принять неподтверждённую строку. " +
+      "Устная свобода не проходит через приёмную щель."
+    );
+
+    return;
+  }
+
+  if (flag("reversal"))
+  {
+    machineMenu();
+    return;
+  }
+
+  setFlag("reversal");
+  note("reversal");
+
+  selected = null;
+  sound.effect("bell");
+
+  say(
+    "НИНА",
+    [
+      "Я подношу проявленную строку к считывателю. " +
+      "Бумага остаётся в моей руке.",
+      "Автомат читает её сначала справа налево, " +
+      "потом по слогам. Он ищет место, " +
+      "где можно поставить запрещающую печать.",
+      "На экране появляется: «ПОДПИСЬ НЕ ТРЕБУЕТСЯ». " +
+      "Впервые за эту ночь фраза " +
+      "не заканчивается многоточием."
+    ],
+    machineMenu
+  );
+}
+
+/* ============================================================
+   25. Применение предметов к сцене
+   ============================================================ */
+
+function useItem(item, target)
+{
+  if (!has(item))
+  {
+    say("НИНА", "Я больше не держу этот предмет.");
+    return;
+  }
+
+  const key = state.room + ":" + target;
+
+  if (item === "jar" && key === "kitchen:kettle")
+  {
+    captureSteam();
+    return;
+  }
+
+  if (item === "steam" && key === "yard:statue")
+  {
+    revealName();
+    return;
+  }
+
+  if (item === "spoon" && key === "landing:panel")
+  {
+    openElectricalPanel();
+    return;
+  }
+
+  if (
+    item === "name" &&
+    (
+      key === "kiosk:clerk" ||
+      key === "kiosk:scale"
+    )
+  )
+  {
+    registerName();
+    return;
+  }
+
+  if (item === "fuse" && key === "yard:socket")
+  {
+    supplyPower();
+    return;
+  }
+
+  if (item === "spoon" && key === "boiler:valve")
+  {
+    adjustPressure();
+    return;
+  }
+
+  if (item === "coal" && key === "archive:ledger")
+  {
+    revealLedger();
+    return;
+  }
+
+  if (item === "tongue" && key === "tram:bell")
+  {
+    repairBell();
+    return;
+  }
+
+  if (
+    item === "validTicket" &&
+    key === "tram:conductor"
+  )
+  {
+    payFare();
+    return;
+  }
+
+  if (
+    item === "validTicket" &&
+    key === "kiosk:archiveDoor"
+  )
+  {
+    selected = null;
+    tryExit(findSpot("archiveDoor"));
+    return;
+  }
+
+  if (
+    item === "validTicket" &&
+    key === "hall:machine"
+  )
+  {
+    selected = null;
+    machineMenu();
+    return;
+  }
+
+  if (item === "rubbing" && key === "hall:machine")
+  {
+    revealMachineRule();
+    return;
+  }
+
+  if (item === "ticket" && key === "kiosk:clerk")
+  {
+    say(
+      "СЛУЖАЩАЯ",
+      flag("registered")
+        ? "Я уже выдала вам штамп. " +
+          "Примените его к талону в кармане."
+        : "Я вижу ваш номер. Теперь покажите " +
+          "имя, которое имеет вес."
+    );
+
+    return;
+  }
+
+  if (item === "stamp" && key === "kiosk:clerk")
+  {
+    say(
+      "СЛУЖАЩАЯ",
+      "Я не могу заверить вас вместо вас. " +
+      "Выберите штамп, затем нажмите " +
+      "на незаверенный талон в кармане."
+    );
+
+    return;
+  }
+
+  if (item === "fuse" && key === "yard:boilerDoor")
+  {
+    say(
+      "НИНА",
+      "Я вижу подходящий патрон левее двери. " +
+      "Пробку нужно вкрутить туда."
+    );
+
+    return;
+  }
+
+  if (item === "spoon" && key === "yard:statue")
+  {
+    say(
+      "НИНА",
+      "Я пробую соскрести краску. " +
+      "Она возвращается за ложкой. " +
+      "Нужно размочить сам вчерашний слой."
+    );
+
+    return;
+  }
+
+  if (item === "stamp" && key === "hall:machine")
+  {
+    say(
+      "АВТОМАТ",
+      "Я уже уполномочен ставить печати. " +
+      "Дополнительная печать только " +
+      "увеличит продолжительность ночи."
+    );
+
+    return;
+  }
+
+  if (item === "name" && key === "hall:machine")
+  {
+    say(
+      "НИНА",
+      "Я прижимаю имя к груди. " +
+      "Этой машине я его не оставлю."
+    );
+
+    return;
+  }
+
+  const responses =
+  {
+    ticket:
+      "Я не стану отдавать незаверенный талон. " +
+      "Сначала нужно подтвердить присутствие.",
+
+    spoon:
+      "Я прикладываю ложку и убираю её. " +
+      "Здесь нечего отвинчивать или поворачивать.",
+
+    jar:
+      "Я подношу банку. Здесь нечего " +
+      "поймать, кроме собственной неловкости.",
+
+    steam:
+      "Я не открываю крышку. Этот пар " +
+      "нужен тому, что спряталось под вчерашним слоем.",
+
+    fuse:
+      "Я не вижу подходящего патрона.",
+
+    name:
+      "Я не хочу оставлять своё имя там, " +
+      "где его не собираются возвращать.",
+
+    stamp:
+      "Я удерживаю штамп над поверхностью. " +
+      "Без нужного бланка он ничего не подтвердит.",
+
+    validTicket:
+      "Я показываю талон. Здесь никто " +
+      "не отвечает за моё присутствие.",
+
+    coal:
+      "Я не хочу чернить всё подряд. " +
+      "Уголь нужен для вдавленных строк.",
+
+    rubbing:
+      "Я перечитываю правило. " +
+      "Пока его нужно сохранить.",
+
+    tongue:
+      "Я слышу, как металл просится " +
+      "обратно в колокол."
+  };
+
+  say("НИНА", responses[item]);
+}
+
+/* ============================================================
+   26. Радиоточка и код ячейки
+   ============================================================ */
+
+function listenRadio()
+{
+  setFlag("codeKnown");
+  note("radio");
+
+  say(
+    "РАДИОТОЧКА",
+    [
+      "Я передаю для тех, кто ещё слушает: " +
+      "ноль. Три. Один. Семь.",
+      "Я повторяю: это не время. " +
+      "Это номер ячейки. " +
+      "Хранить голос отдельно от колокола.",
+      "Я заканчиваю передачу. " +
+      "Не позволяйте тишине расписаться за вас."
+    ]
+  );
+}
+
+function openSafe(digits = "")
+{
+  if (flag("safeOpen"))
+  {
+    takeTongue();
+    return;
+  }
+
+  const options = [];
+
+  for (let digit = 1; digit <= 9; digit++)
+  {
+    const value = String(digit);
+
+    options.push(
+      {
+        text: value,
+        run: () =>
+        {
+          openSafe(
+            digits.length < 4
+              ? digits + value
+              : digits
+          );
+        }
+      }
+    );
+  }
+
+  options.push(
+    {
+      text: "←",
+      run: () => openSafe(digits.slice(0, -1))
+    },
+    {
+      text: "0",
+      run: () =>
+      {
+        openSafe(
+          digits.length < 4 ? digits + "0" : digits
+        );
+      }
+    },
+    {
+      text: "Открыть",
+      run: () => submitSafe(digits)
+    },
+    {
+      text: "Отойти",
+      run: () => {}
+    }
+  );
+
+  choose(
+    "Архивная ячейка",
+    "Я выставляю колёсики: " +
+      digits.padEnd(4, "·") +
+      "\nНе время. Номер.",
+    options,
+    true
+  );
+
+  ui.safeDigits = digits;
+}
+
+function submitSafe(digits)
+{
+  if (digits.length !== 4)
+  {
+    notify("Нужно выставить четыре цифры.");
+    openSafe(digits);
+    return;
+  }
+
+  if (digits !== "0317")
+  {
+    sound.effect("error");
+
+    say(
+      "НИНА",
+      "Я слышу за дверцей четыре коротких " +
+      "удара. Ячейка не открывается.",
+      () => openSafe()
+    );
+
+    return;
+  }
+
+  setFlag("safeOpen");
+  sound.effect("door");
+  takeTongue();
+}
+
+function handleSafeKey(event)
+{
+  if (
+    ui.mode !== "choice" ||
+    ui.safeDigits === null
+  )
+  {
+    return false;
+  }
+
+  const digits = ui.safeDigits;
+
+  if (/^[0-9]$/.test(event.key))
+  {
+    event.preventDefault();
+
+    openSafe(
+      digits.length < 4
+        ? digits + event.key
+        : digits
+    );
+
+    return true;
+  }
+
+  if (event.key === "Backspace")
+  {
+    event.preventDefault();
+    openSafe(digits.slice(0, -1));
+    return true;
+  }
+
+  if (event.key === "Enter")
+  {
+    event.preventDefault();
+    showPanel(null);
+    submitSafe(digits);
+    commit();
+    return true;
+  }
+
+  return false;
+}
+
+/* ============================================================
+   27. Разговор с соседкой
+   ============================================================ */
+
+function neighborDialogue()
+{
+  note("neighbor");
+
+  choose(
+    "Мария Ильинична",
+    "Она придерживает дверь, за которой " +
+      "кто-то очень медленно ставит чайник.",
+    [
+      {
+        text: "Я хочу узнать, почему не наступает утро.",
+        run: () =>
+        {
+          say(
+            "МАРИЯ ИЛЬИНИЧНА",
+            [
+              "Я тоже сначала думала, что сломались часы. " +
+              "Потом часы принесли квитанцию.",
+              "Утро теперь выдают. На каждого " +
+              "проснувшегося нужен тот, " +
+              "кто останется дежурить ночью.",
+              "Я не помню, когда согласилась. " +
+              "Но подпись на всех бумагах моя."
+            ],
+            neighborDialogue
+          );
+        }
+      },
+      {
+        text: "Я не могу доказать, как меня зовут.",
+        run: () =>
+        {
+          say(
+            "МАРИЯ ИЛЬИНИЧНА",
+            [
+              "Я видела твоё имя во дворе. " +
+              "На памятнике тому, кого ещё не потеряли.",
+              "Его закрасили вчера. Каждый день " +
+              "закрашивают вчера.",
+              "Возьми пар из своего чайника. " +
+              "Он умеет возвращать вчерашнему " +
+              "его прежнюю поверхность."
+            ],
+            neighborDialogue
+          );
+        }
+      },
+      {
+        text: "Я ищу дорогу к Залу выдачи.",
+        run: () =>
+        {
+          say(
+            "МАРИЯ ИЛЬИНИЧНА",
+            [
+              "Я бы пошла через киоск. " +
+              "Покажи им имя. Получи штамп. " +
+              "Заверь талон.",
+              "Потом трамвай. Но его колокол " +
+              "давно лишили языка. " +
+              "Кажется, язык сдали в архив."
+            ],
+            neighborDialogue
+          );
+        }
+      },
+      {
+        text: "Я помню ваши похороны.",
+        run: () =>
+        {
+          say(
+            "МАРИЯ ИЛЬИНИЧНА",
+            [
+              "Я тоже. Меня удивило, " +
+              "что никто не принёс запасную лампочку.",
+              "Здесь смерть не освобождает " +
+              "от обязанностей по подъезду."
+            ],
+            neighborDialogue
+          );
+        }
+      },
+      {
+        text: "Я пойду.",
+        run: () =>
+        {
+          say(
+            "МАРИЯ ИЛЬИНИЧНА",
+            "Я придержу дверь. " +
+            "Если вернёшься, стучи своим голосом."
+          );
+        }
+      }
+    ]
+  );
+}
+
+/* ============================================================
+   28. Служащая и кондуктор
+   ============================================================ */
+
+function clerkDialogue()
+{
+  choose(
+    "Окно № −1",
+    flag("registered")
+      ? "Служащая уже различает вас, " +
+        "но продолжает смотреть чуть левее лица."
+      : "Служащая переворачивает пустую карточку. " +
+        "На обороте тоже пусто.",
+    [
+      {
+        text: "Я хочу подтвердить своё присутствие.",
+        run: registerName
+      },
+      {
+        text: "Я хочу узнать, как заверить талон.",
+        run: () =>
+        {
+          say(
+            "СЛУЖАЩАЯ",
+            [
+              "Я выдам штамп после проверки имени. " +
+              "Имя должно иметь вес.",
+              "Потом выберите штамп в кармане " +
+              "и примените его к талону. " +
+              "Порядок можно поменять, смысл — нельзя."
+            ],
+            clerkDialogue
+          );
+        }
+      },
+      {
+        text: "Я хочу пройти в архив.",
+        run: () =>
+        {
+          say(
+            "СЛУЖАЩАЯ",
+            flag("ticketStamped")
+              ? "Я вижу отметку. Дверь справа " +
+                "пропустит вас. Не оставляйте " +
+                "там того, что собираетесь прожить."
+              : "Я не могу открыть архив " +
+                "незаверенному присутствию. " +
+                "Сначала талон, потом дверь.",
+            clerkDialogue
+          );
+        }
+      },
+      {
+        text: "Я хочу узнать, что находится на обороте.",
+        run: () =>
+        {
+          say(
+            "СЛУЖАЩАЯ",
+            [
+              "Я уполномочена читать только лицевую сторону.",
+              "Я не говорила, что оборота нет."
+            ],
+            clerkDialogue
+          );
+        }
+      },
+      {
+        text: "Я закончу разговор.",
+        run: () => {}
+      }
+    ]
+  );
+}
+
+function conductorDialogue()
+{
+  note("conductor");
+
+  choose(
+    "Кондуктор обратного рейса",
+    "Он считает билетные отверстия " +
+      "на собственных пальцах.",
+    [
+      {
+        text: "Я хочу оплатить проезд.",
+        run: payFare
+      },
+      {
+        text: "Я хочу узнать, куда идёт вагон.",
+        run: () =>
+        {
+          say(
+            "КОНДУКТОР",
+            [
+              "Я везу до Зала выдачи утра. " +
+              "Других остановок пока не существует.",
+              "Обратный рейс идёт туда, " +
+              "где вы ещё способны сказать «домой»."
+            ],
+            conductorDialogue
+          );
+        }
+      },
+      {
+        text: "Я хочу узнать, почему мы стоим.",
+        run: () =>
+        {
+          say(
+            "КОНДУКТОР",
+            flag("bellFixed")
+              ? "Я уже слышу колокол. " +
+                "Оплатите проезд и потяните рычаг."
+              : [
+                  "Я не могу отправить вагон " +
+                  "без названия остановки.",
+                  "У колокола забрали язык. " +
+                  "Его отнесли в архив. " +
+                  "Говорили, там надёжнее хранить голоса."
+                ],
+            conductorDialogue
+          );
+        }
+      },
+      {
+        text: "Я хочу отправиться.",
+        run: departTram
+      },
+      {
+        text: "Я пока останусь здесь.",
+        run: () => {}
+      }
+    ]
+  );
+}
+
+/* ============================================================
+   29. Остальные разговоры
+   ============================================================ */
+
+function talkTo(id)
+{
+  const key = state.room + ":" + id;
+
+  switch (key)
+  {
+    case "landing:neighbor":
+      neighborDialogue();
+      return;
+
+    case "kiosk:clerk":
+      clerkDialogue();
+      return;
+
+    case "tram:conductor":
+      conductorDialogue();
+      return;
+
+    case "boiler:radio":
+      listenRadio();
+      return;
+
+    case "hall:machine":
+      machineMenu();
+      return;
+
+    case "kitchen:window":
+      say(
+        "НИНА",
+        [
+          "Я говорю женщине за окном: «Я уже дома».",
+          "Она поднимает голову. " +
+          "Я вижу собственный затылок."
+        ]
+      );
+
+      return;
+
+    case "landing:mailboxes":
+      say(
+        "НИНА",
+        [
+          "Я называю своё имя в почтовую щель.",
+          "Изнутри отвечает мой голос: " +
+          "«Адресат выбыл до поступления письма»."
+        ]
+      );
+
+      return;
+
+    case "yard:swing":
+      say(
+        "НИНА",
+        "Я спрашиваю, кто здесь сидел. " +
+        "Пустое пальто выворачивает карман. " +
+        "На подкладке вышита моя завтрашняя дата."
+      );
+
+      return;
+
+    case "boiler:pipes":
+      say(
+        "НИНА",
+        [
+          "Я говорю в трубу: «Я слушаю».",
+          "Гул становится тише. " +
+          "На одной бирке появляется точка."
+        ]
+      );
+
+      return;
+
+    case "archive:portrait":
+      say(
+        "НИНА",
+        "Я спрашиваю, кто разрешил всё это. " +
+        "Закрашенное лицо чуть светлеет. " +
+        "Я узнаю очертания собственного рта."
+      );
+
+      return;
+
+    case "hall:sun":
+      say(
+        "НИНА",
+        "Я прошу солнце встать. Оно делает " +
+        "один оборот вокруг своего номера " +
+        "и возвращается в исходное положение."
+      );
+
+      return;
+
+    default:
+      say(
+        "НИНА",
+        "Я говорю тихо. Ответа нет. " +
+        "Здесь ещё не всё научилось " +
+        "притворяться человеком."
+      );
+  }
+}
+
+/* ============================================================
+   30. Действия без выбранного предмета
+   ============================================================ */
+
+function operateObject(id)
+{
+  const entry = findSpot(id);
+
+  if (entry && entry.exit)
+  {
+    tryExit(entry);
+    return;
+  }
+
+  const key = state.room + ":" + id;
+
+  switch (key)
+  {
+    case "kitchen:ticket":
+    case "kitchen:spoon":
+    case "kitchen:jar":
+      takeObject(id);
+      return;
+
+    case "kitchen:kettle":
+      say(
+        "НИНА",
+        "Я не могу выключить то, что не включала. " +
+        "Но могу выбрать банку в кармане " +
+        "и поймать пар."
+      );
+
+      return;
+
+    case "landing:neighbor":
+      neighborDialogue();
+      return;
+
+    case "landing:panel":
+      say(
+        "НИНА",
+        "Я пробую дверцу. Её держит плоский винт. " +
+        "Край моей ложки подошёл бы."
+      );
+
+      return;
+
+    case "yard:statue":
+      if (flag("nameRevealed") && !flag("nameTaken"))
+      {
+        takeName();
+      }
+      else
+      {
+        describeObject(id);
+      }
+
+      return;
+
+    case "yard:socket":
+      describeObject(id);
+      return;
+
+    case "kiosk:clerk":
+      clerkDialogue();
+      return;
+
+    case "kiosk:scale":
+      say(
+        "НИНА",
+        "Я кладу на весы руку. " +
+        "Стрелка показывает «недостаточно». " +
+        "Им нужно моё имя."
+      );
+
+      return;
+
+    case "boiler:valve":
+      describeObject(id);
+      return;
+
+    case "boiler:furnace":
+      if (flag("pressure"))
+      {
+        takeCoal();
+      }
+      else
+      {
+        describeObject(id);
+      }
+
+      return;
+
+    case "boiler:radio":
+      listenRadio();
+      return;
+
+    case "archive:safe":
+      openSafe();
+      return;
+
+    case "archive:ledger":
+      describeObject(id);
+      return;
+
+    case "tram:conductor":
+      conductorDialogue();
+      return;
+
+    case "tram:bell":
+      if (flag("bellFixed"))
+      {
+        sound.effect("bell");
+
+        say(
+          "НИНА",
+          "Я качаю колокол. " +
+          "За окнами на секунду светлеет."
+        );
+      }
+      else
+      {
+        describeObject(id);
+      }
+
+      return;
+
+    case "tram:console":
+      departTram();
+      return;
+
+    case "hall:machine":
+      machineMenu();
+      return;
+
+    case "hall:board":
+      say(
+        "НИНА",
+        "Я нажимаю кнопку вызова. " +
+        "Табло показывает ноль. " +
+        "Потом ещё один, поверх первого."
+      );
+
+      return;
+
+    default:
+      describeObject(id);
+  }
+}
+
+/* ============================================================
+   31. Поездка
+   ============================================================ */
+
+function departTram()
+{
+  if (!flag("fare"))
+  {
+    say(
+      "КОНДУКТОР",
+      "Я не могу отправить неоплаченное присутствие. " +
+      "Покажите мне заверенный талон."
+    );
+
+    return;
+  }
+
+  if (!flag("bellFixed"))
+  {
+    say(
+      "КОНДУКТОР",
+      "Я тяну шнур, но колокол молчит. " +
+      "Сначала верните ему язык."
+    );
+
+    return;
+  }
+
+  selected = null;
+  verb = "walk";
+  sound.effect("bell");
+
+  if (flag("journey"))
+  {
+    changeRoom("hall");
+    return;
+  }
+
+  say(
+    "НИНА",
+    [
+      "Я тяну рычаг. Вагон остаётся на месте. " +
+      "Двор начинает двигаться назад.",
+      "За окнами проходят мои кухни. " +
+      "В каждой я сижу чуть старше. " +
+      "В каждой чайник кипит без огня.",
+      "В последнем окне я уже стою. " +
+      "Я прижимаю ладонь к стеклу " +
+      "и вижу, как та, другая, отнимает свою."
+    ],
+    () =>
+    {
+      setFlag("journey");
+      note("journey");
+      changeRoom("hall");
+    }
+  );
+}
+
+/* ============================================================
+   32. Автомат и финальное решение
+   ============================================================ */
+
+function machineMenu()
+{
+  note("machine");
+
+  const options =
+  [
+    {
+      text: "Я хочу узнать условия выдачи.",
+      run: () =>
+      {
+        say(
+          "АВТОМАТ",
+          [
+            "Я выдаю одно утро одному заявителю.",
+            "Для поддержания ночной смены " +
+            "я назначаю заявителя дежурным. " +
+            "Дежурный остаётся внутри.",
+            "Я не ограничиваю срок службы. " +
+            "Так проще вести учёт."
+          ],
+          machineMenu
+        );
+      }
+    },
+    {
+      text: "Я согласна остаться дежурной.",
+      run: confirmDutyEnding
+    }
+  ];
+
+  if (flag("reversal"))
+  {
+    options.push(
+      {
+        text: "Я проснулась. Снять утро с учёта.",
+        run: () => finishEnding("free")
+      }
+    );
+  }
+  else if (has("rubbing"))
+  {
+    options.push(
+      {
+        text: "Я хочу прочитать правило с оборота.",
+        run: revealMachineRule
+      }
+    );
+  }
+  else
+  {
+    options.push(
+      {
+        text: "Я хочу узнать, можно ли отказаться.",
+        run: () =>
+        {
+          say(
+            "АВТОМАТ",
+            [
+              "Я не располагаю лицевой стороной " +
+              "документа об отказе.",
+              "Сведения об оборотной стороне " +
+              "хранятся в домовой книге."
+            ],
+            machineMenu
+          );
+        }
+      }
+    );
+  }
+
+  options.push(
+    {
+      text: "Я пока отойду.",
+      run: () => {}
+    }
+  );
+
+  choose(
+    "Автомат назначения утра",
+    flag("reversal")
+      ? "На экране дрожит новая строка:\n" +
+        "«ПОДПИСЬ УЧРЕЖДЕНИЯ НЕ ТРЕБУЕТСЯ»."
+      : "Приёмная щель слегка приоткрыта. " +
+        "Из неё пахнет вашим утренним чаем.",
+    options
+  );
+}
+
+function confirmDutyEnding()
+{
+  choose(
+    "Заступить на бессрочную смену",
+    "Я получу утро для дома, но останусь " +
+      "внутри автомата. Он не обещает " +
+      "когда-нибудь выпустить меня.",
+    [
+      {
+        text: "Я остаюсь.",
+        run: () => finishEnding("duty")
+      },
+      {
+        text: "Я ещё поищу другой способ.",
+        run: machineMenu
+      }
+    ]
+  );
+}
+
+function finishEnding(kind)
+{
+  selected = null;
+  verb = "walk";
+
+  commit();
+  showPanel("ending");
+
+  const container = $("#ending-text");
+
+  container.replaceChildren();
+
+  let title;
+  let paragraphs;
+
+  if (kind === "free")
+  {
+    title = "Утро без подписи";
+
+    paragraphs =
+    [
+      "Я читаю строку вслух. Автомат пытается " +
+      "напечатать возражение, но бумага выходит чистой.",
+
+      "Я поворачиваю маленькое казённое солнце " +
+      "к окну. Оно теряет инвентарный номер " +
+      "и становится просто светом.",
+
+      "Я слышу, как в доме открываются двери. " +
+      "Мария Ильинична впервые отпускает свою. " +
+      "Кондуктор называет остановку без колокола.",
+
+      "Я просыпаюсь за кухонным столом. " +
+      "На календаре пятница. Чайник холодный. " +
+      "Ложка лежит там, где я её оставила.",
+
+      "Я переворачиваю талон. " +
+      "На обороте нет ни печати, ни инструкции. " +
+      "Я пишу первое слово сама."
+    ];
+  }
+  else
+  {
+    title = "Дежурная по четвергу";
+
+    paragraphs =
+    [
+      "Я кладу ладонь в приёмную щель. " +
+      "Машина узнаёт мою подпись по теплу.",
+
+      "Я становлюсь пространством между " +
+      "двумя щелчками реле. Каждое утро " +
+      "проходит через меня в чужие окна.",
+
+      "Я вижу, как жильцы пьют чай. " +
+      "Они жалуются на холодные батареи " +
+      "и не помнят, кто вчера жил в моей комнате.",
+
+      "Я печатаю новые талоны. " +
+      "Каждый нулевой номер немного тяжелее прошлого.",
+
+      "Однажды я замечаю на пустой стороне " +
+      "бумаги след от буквы. Я не помню, " +
+      "как её написать. Но начинаю учиться."
+    ];
+  }
+
+  $("#ending-title").textContent = title;
+
+  paragraphs.forEach((paragraph) =>
+  {
+    const node = document.createElement("p");
+
+    node.textContent = paragraph;
+    container.appendChild(node);
+  });
+
+  const detail = document.createElement("small");
+
+  detail.textContent =
+    "Записей в тетради: " +
+    state.journal.length +
+    " из " +
+    Object.keys(NOTES).length +
+    ". Можно вернуться к последнему решению.";
+
+  container.appendChild(detail);
+
+  sound.effect(
+    kind === "free" ? "morning" : "bell"
+  );
+
+  $("#ending-return").focus(
+    { preventScroll: true }
+  );
+}
+
+/* ============================================================
+   33. Выходы и переходы
+   ============================================================ */
+
+function tryExit(entry)
+{
+  if (!entry || !entry.exit)
+  {
+    return;
+  }
+
+  if (
+    state.room === "yard" &&
+    entry.exit === "boiler" &&
+    !flag("power")
+  )
+  {
+    say(
+      "НИНА",
+      "Я тяну дверь котельной. " +
+      "Электрический замок молчит. " +
+      "Слева от двери пустой патрон питания."
+    );
+
+    return;
+  }
+
+  if (
+    state.room === "kiosk" &&
+    entry.exit === "archive" &&
+    !has("validTicket")
+  )
+  {
+    say(
+      "СЛУЖАЩАЯ",
+      "Я не могу пропустить вас в архив. " +
+      "Присутствие на талоне ещё не заверено."
+    );
+
+    return;
+  }
+
+  changeRoom(entry.exit);
+}
+
+function installRoom(id, position = null)
+{
+  const room = ROOMS[id];
+  const firstVisit = !state.visited[id];
+
+  state.room = id;
+  state.visited[id] = true;
+
+  const point = position || {
+    x: room.spawn[0],
+    y: room.spawn[1]
+  };
+
+  hero.x = clamp(point.x, FLOOR.left, FLOOR.right);
+  hero.y = clamp(point.y, FLOOR.top, FLOOR.bottom);
+  hero.facing = 1;
+  hero.phase = 0;
+
+  state.hero =
+  {
+    x: hero.x,
+    y: hero.y
+  };
+
+  hovered = null;
+  stopWalking();
+
+  dirty = true;
+  effectTime = 1;
+  spriteTime = 1;
+
+  sound.room(id);
+  syncUi();
+
+  return firstVisit ? room.entry : null;
+}
+
+function changeRoom(id)
+{
+  if (!own(ROOMS, id) || transition)
+  {
+    return;
+  }
+
+  selected = null;
+  verb = "walk";
+  hovered = null;
+
+  stopWalking();
+  sound.effect("door");
+
+  if (settings.reducedMotion)
+  {
+    const entry = installRoom(id);
+
+    commit();
+
+    if (entry)
+    {
+      say("НИНА", entry);
+    }
+
+    return;
+  }
+
+  transition =
+  {
+    target: id,
+    elapsed: 0,
+    duration: 0.3,
+    switched: false,
+    entry: null
+  };
+
+  syncUi();
+}
+
+function updateTransition(delta)
+{
+  if (!transition)
+  {
+    return;
+  }
+
+  const current = transition;
+
+  current.elapsed += delta;
+
+  if (
+    !current.switched &&
+    current.elapsed >= current.duration
+  )
+  {
+    current.switched = true;
+    current.entry = installRoom(current.target);
+  }
+
+  if (current.elapsed < current.duration)
+  {
+    fadeMaterial.opacity =
+      current.elapsed / current.duration;
+  }
+  else
+  {
+    fadeMaterial.opacity =
+      1 -
+      (
+        current.elapsed - current.duration
+      ) / current.duration;
+  }
+
+  fadeMaterial.opacity =
+    clamp(fadeMaterial.opacity, 0, 1);
+
+  if (current.elapsed >= current.duration * 2)
+  {
+    const entry = current.entry;
+
+    transition = null;
+    fadeMaterial.opacity = 0;
+
+    commit();
+
+    if (entry)
+    {
+      say("НИНА", entry);
+    }
+  }
+}
+
+/* ============================================================
+   34. Ходьба и выполнение действий
+   ============================================================ */
+
+function walkTo(point, arrival = null)
+{
+  hero.target =
+  {
+    x: clamp(point.x, FLOOR.left, FLOOR.right),
+    y: clamp(point.y, FLOOR.top, FLOOR.bottom)
+  };
+
+  hero.arrival = arrival;
+}
+
+function activateSpot(entry, action = verb)
+{
+  if (!canAct() || !entry)
+  {
+    return;
+  }
+
+  const roomAtClick = state.room;
+  const itemAtClick = selected;
+
+  if (action === "look")
+  {
+    stopWalking();
+    state.steps++;
+    describeObject(entry.id);
+    commit();
+    return;
+  }
+
+  walkTo(
+    {
+      x: entry.stand[0],
+      y: entry.stand[1]
+    },
+    () =>
+    {
+      if (
+        state.room !== roomAtClick ||
+        !findSpot(entry.id)
+      )
+      {
+        return;
+      }
+
+      state.steps++;
+
+      performAction(
+        entry,
+        action,
+        itemAtClick
+      );
+
+      commit();
+    }
+  );
+}
+
+function performAction(entry, action, item)
+{
+  switch (action)
+  {
+    case "walk":
+      if (entry.exit)
+      {
+        tryExit(entry);
+      }
+      else
+      {
+        notify(
+          "Я подошла. Теперь можно осмотреть, " +
+          "взять, заговорить или применить предмет."
+        );
+      }
+
+      return;
+
+    case "look":
+      describeObject(entry.id);
+      return;
+
+    case "take":
+      takeObject(entry.id);
+      return;
+
+    case "talk":
+      talkTo(entry.id);
+      return;
+
+    case "use":
+      if (item)
+      {
+        useItem(item, entry.id);
+      }
+      else
+      {
+        operateObject(entry.id);
+      }
+
+      return;
+  }
+}
+
+function updateWalking(delta)
+{
+  if (!canAct() || !hero.target)
+  {
+    return;
+  }
+
+  const dx = hero.target.x - hero.x;
+  const dy = hero.target.y - hero.y;
+  const length = Math.hypot(dx, dy);
+  const travel = hero.speed * delta;
+
+  if (Math.abs(dx) > 0.5)
+  {
+    hero.facing = dx >= 0 ? 1 : -1;
+  }
+
+  hero.phase += delta * 11;
+  footTime += delta;
+
+  if (length <= Math.max(1, travel))
+  {
+    hero.x = hero.target.x;
+    hero.y = hero.target.y;
+
+    const arrival = hero.arrival;
+
+    hero.target = null;
+    hero.arrival = null;
+
+    state.hero =
+    {
+      x: hero.x,
+      y: hero.y
+    };
+
+    if (arrival)
+    {
+      arrival();
+    }
+    else
+    {
+      commit();
+    }
+
+    return;
+  }
+
+  hero.x += (dx / length) * travel;
+  hero.y += (dy / length) * travel;
+
+  state.hero =
+  {
+    x: hero.x,
+    y: hero.y
+  };
+
+  if (footTime >= 0.25)
+  {
+    footTime = 0;
+    sound.effect("step");
+  }
+}
+
+/* ============================================================
+   35. Система подсказок
+   ============================================================ */
+
+function currentHint()
+{
+  if (!flag("ticketTaken"))
+  {
+    return {
+      key: "ticket",
+      hints:
+      [
+        "Я оставила на кухонном столе " +
+        "что-то, написанное моим почерком.",
+
+        "Мне нужен нулевой талон.",
+
+        "На кухне выберите «ВЗЯТЬ» " +
+        "и нажмите на талон слева на столе."
+      ]
+    };
+  }
+
+  if (!has("spoon"))
+  {
+    return {
+      key: "spoon",
+      hints:
+      [
+        "Обычная домашняя вещь может " +
+        "оказаться подходящим инструментом.",
+
+        "У ложки на столе тонкий плоский край.",
+
+        "На кухне возьмите ложку " +
+        "справа от места, где лежал талон."
+      ]
+    };
+  }
+
+  if (!flag("jarTaken"))
+  {
+    return {
+      key: "jar",
+      hints:
+      [
+        "Не всё невесомое нужно " +
+        "оставлять в воздухе.",
+
+        "На полке есть банка с крышкой.",
+
+        "Возьмите банку с полки " +
+        "над плитой на кухне."
+      ]
+    };
+  }
+
+  if (!flag("nameRevealed"))
+  {
+    if (!has("steam"))
+    {
+      return {
+        key: "steam",
+        hints:
+        [
+          "Пар чайника помнит вчерашнюю " +
+          "поверхность вещей.",
+
+          "Его можно унести в закрытой банке.",
+
+          "Выберите пустую банку в кармане " +
+          "и нажмите на чайник."
+        ]
+      };
+    }
+
+    return {
+      key: "revealName",
+      hints:
+      [
+        "Двор спрятал моё имя под вчерашним слоем.",
+
+        "Пар поможет размочить краску " +
+        "на табличке памятника.",
+
+        "Во дворе примените банку " +
+        "вчерашнего пара к памятнику в центре."
+      ]
+    };
+  }
+
+  if (!flag("nameTaken"))
+  {
+    return {
+      key: "takeName",
+      hints:
+      [
+        "Теперь я могу забрать " +
+        "то, что имеет мой вес.",
+
+        "Под краской появилась " +
+        "съёмная латунная табличка.",
+
+        "Выберите «ВЗЯТЬ» " +
+        "и нажмите на памятник."
+      ]
+    };
+  }
+
+  if (!flag("registered"))
+  {
+    return {
+      key: "register",
+      hints:
+      [
+        "Одного произнесённого имени " +
+        "служащей недостаточно.",
+
+        "В киоске есть весы для документов.",
+
+        "Войдите в киоск слева во дворе. " +
+        "Примените латунное имя к служащей " +
+        "или к весам."
+      ]
+    };
+  }
+
+  if (!flag("ticketStamped"))
+  {
+    return {
+      key: "stampTicket",
+      hints:
+      [
+        "Моё присутствие должна " +
+        "заверить я сама.",
+
+        "Штамп и талон можно " +
+        "соединить прямо в кармане.",
+
+        "Выберите штамп «ПРОЖИВАЕТ», " +
+        "затем нажмите на талон № 0."
+      ]
+    };
+  }
+
+  if (!flag("power"))
+  {
+    if (!has("fuse"))
+    {
+      return {
+        key: "findFuse",
+        hints:
+        [
+          "Котельной не хватает " +
+          "обычного электричества.",
+
+          "В лестничном щитке есть целая пробка. " +
+          "Дверцу держит плоский винт.",
+
+          "На лестнице примените " +
+          "ложку к электрическому щитку."
+        ]
+      };
+    }
+
+    return {
+      key: "power",
+      hints:
+      [
+        "От пустого патрона провод " +
+        "уходит к двери котельной.",
+
+        "Пробка из подъезда подходит " +
+        "к наружному питанию.",
+
+        "Во дворе примените " +
+        "керамическую пробку к патрону " +
+        "слева от двери «ТЕПЛО»."
+      ]
+    };
+  }
+
+  if (!flag("pressure"))
+  {
+    return {
+      key: "pressure",
+      hints:
+      [
+        "Топка ждёт рабочего давления.",
+
+        "Кран застрял. В его ступице " +
+        "есть прорезь для плоского инструмента.",
+
+        "В котельной примените ложку " +
+        "к круглому крану слева от топки."
+      ]
+    };
+  }
+
+  if (!flag("codeKnown") && !flag("safeOpen"))
+  {
+    return {
+      key: "radio",
+      hints:
+      [
+        "В котельной ещё кто-то " +
+        "пытается передать сообщение.",
+
+        "Голос радиоточки произносит " +
+        "четыре цифры.",
+
+        "Примените или заговорите " +
+        "с радиоточкой справа наверху. " +
+        "Код ячейки — 0317."
+      ]
+    };
+  }
+
+  if (!flag("coalTaken"))
+  {
+    return {
+      key: "coal",
+      hints:
+      [
+        "Не всё в огне горячее.",
+
+        "В открытой топке лежит " +
+        "холодный говорящий уголь.",
+
+        "Выберите «ВЗЯТЬ» " +
+        "и нажмите на открытую топку."
+      ]
+    };
+  }
+
+  if (!flag("rubbingTaken"))
+  {
+    return {
+      key: "ledger",
+      hints:
+      [
+        "У правил есть сторона, " +
+        "которую не читают вслух.",
+
+        "В домовой книге остались " +
+        "вдавленные буквы.",
+
+        "Пройдите из киоска в архив. " +
+        "Примените уголь к раскрытой книге " +
+        "на столе."
+      ]
+    };
+  }
+
+  if (!flag("tongueTaken"))
+  {
+    return {
+      key: "safe",
+      hints:
+      [
+        "Голос колокола хранится отдельно.",
+
+        "В архиве есть ячейка " +
+        "с четырьмя цифровыми колёсиками.",
+
+        "Примените ячейку в архиве " +
+        "и введите 0317. " +
+        "Язык колокола будет взят автоматически."
+      ]
+    };
+  }
+
+  if (!flag("fare"))
+  {
+    return {
+      key: "fare",
+      hints:
+      [
+        "Трамвай требует оплатить присутствие.",
+
+        "Заверенный талон годится для проезда.",
+
+        "Войдите в трамвай во дворе. " +
+        "Примените заверенный талон к кондуктору."
+      ]
+    };
+  }
+
+  if (!flag("bellFixed"))
+  {
+    return {
+      key: "bell",
+      hints:
+      [
+        "Вагон не может назвать остановку.",
+
+        "Колоколу недостаёт языка.",
+
+        "Примените язык колокола " +
+        "к колоколу под потолком трамвая."
+      ]
+    };
+  }
+
+  if (state.room !== "hall")
+  {
+    return {
+      key: "depart",
+      hints:
+      [
+        "Теперь маршрут может продолжиться.",
+
+        "Вагон готов, но решение " +
+        "об отправлении остаётся за мной.",
+
+        "В трамвае выберите «ПРИМЕНИТЬ» " +
+        "без предмета и нажмите " +
+        "на рычаг справа."
+      ]
+    };
+  }
+
+  if (!flag("reversal"))
+  {
+    return {
+      key: "reversal",
+      hints:
+      [
+        "Машина знает только те правила, " +
+        "которые ей позволяли читать.",
+
+        "Строка из домовой книги " +
+        "отменяет необходимость подписи.",
+
+        "Примените «Оборот утра» " +
+        "к автомату в центре зала."
+      ]
+    };
+  }
+
+  return {
+    key: "finish",
+    hints:
+    [
+      "Теперь утро можно получить " +
+      "без чужого разрешения.",
+
+      "Автомат уже прочёл правило с оборота.",
+
+      "Поговорите с автоматом " +
+      "и выберите: «Я проснулась. " +
+      "Снять утро с учёта»."
+    ]
+  };
+}
+
+function showHint()
+{
+  if (!canAct())
+  {
+    return;
+  }
+
+  const hint = currentHint();
+
+  if (ui.hintKey !== hint.key)
+  {
+    ui.hintKey = hint.key;
+    ui.hintLevel = 0;
+  }
+  else
+  {
+    ui.hintLevel = Math.min(
+      ui.hintLevel + 1,
+      hint.hints.length - 1
+    );
+  }
+
+  const options =
+  [
+    {
+      text: "Я попробую.",
+      run: () => {}
+    }
+  ];
+
+  if (ui.hintLevel < hint.hints.length - 1)
+  {
+    options.push(
+      {
+        text: "Мне нужно точнее.",
+        run: showHint
+      }
+    );
+  }
+
+  choose(
+    "Запись на полях",
+    hint.hints[ui.hintLevel],
+    options
+  );
+}
+
+/* ============================================================
+   36. Проверка сохранений
+   ============================================================ */
+
+const AUTO_SAVE_KEY = SAVE_KEY + "-auto";
+
+function validateSave(data)
+{
+  if (
+    !data ||
+    typeof data !== "object" ||
+    data.version !== SAVE_VERSION ||
+    !own(ROOMS, data.room)
+  )
+  {
+    throw new Error("Неподдерживаемое сохранение");
+  }
+
+  if (
+    !data.hero ||
+    !Number.isFinite(data.hero.x) ||
+    !Number.isFinite(data.hero.y) ||
+    !Array.isArray(data.inventory) ||
+    !Array.isArray(data.journal)
+  )
+  {
+    throw new Error("Повреждённое сохранение");
+  }
+
+  if (
+    data.inventory.length > Object.keys(ITEMS).length ||
+    data.journal.length > Object.keys(NOTES).length
+  )
+  {
+    throw new Error("Неверный размер сохранения");
+  }
+
+  if (
+    data.inventory.some(
+      (id) => typeof id !== "string" || !own(ITEMS, id)
+    ) ||
+    data.journal.some(
+      (id) => typeof id !== "string" || !own(NOTES, id)
+    )
+  )
+  {
+    throw new Error("Неизвестные данные сохранения");
+  }
+
+  const result = freshState();
+
+  result.room = data.room;
+
+  result.hero =
+  {
+    x: clamp(data.hero.x, FLOOR.left, FLOOR.right),
+    y: clamp(data.hero.y, FLOOR.top, FLOOR.bottom)
+  };
+
+  result.inventory = [...new Set(data.inventory)];
+  result.journal = [...new Set(data.journal)];
+
+  const sourceFlags =
+    data.flags && typeof data.flags === "object"
+      ? data.flags
+      : {};
+
+  FLAG_NAMES.forEach((name) =>
+  {
+    if (own(sourceFlags, name) && sourceFlags[name] === true)
+    {
+      result.flags[name] = true;
+    }
+  });
+
+  const sourceVisited =
+    data.visited && typeof data.visited === "object"
+      ? data.visited
+      : {};
+
+  Object.keys(ROOMS).forEach((id) =>
+  {
+    if (own(sourceVisited, id) && sourceVisited[id] === true)
+    {
+      result.visited[id] = true;
+    }
+  });
+
+  result.visited[result.room] = true;
+
+  result.steps = Number.isFinite(data.steps)
+    ? clamp(Math.floor(data.steps), 0, 10000000)
+    : 0;
+
+  checkSaveProgress(result);
+
+  return result;
+}
+
+function checkSaveProgress(save)
+{
+  const f = save.flags;
+  const carries = (id) => save.inventory.includes(id);
+
+  const dependencies =
+  [
+    ["nameTaken", "nameRevealed"],
+    ["ticketStamped", "ticketTaken"],
+    ["pressure", "power"],
+    ["coalTaken", "pressure"],
+    ["rubbingTaken", "coalTaken"],
+    ["tongueTaken", "safeOpen"],
+    ["bellFixed", "tongueTaken"],
+    ["fare", "ticketStamped"],
+    ["journey", "fare"],
+    ["journey", "bellFixed"],
+    ["reversal", "rubbingTaken"]
+  ];
+
+  dependencies.forEach(([later, earlier]) =>
+  {
+    if (f[later] && !f[earlier])
+    {
+      throw new Error("Нарушен порядок событий");
+    }
+  });
+
+  const requiredItems =
+  [
+    [f.spoonTaken, "spoon"],
+    [f.nameTaken, "name"],
+    [f.registered, "stamp"],
+    [f.ticketStamped, "validTicket"],
+    [f.coalTaken, "coal"],
+    [f.rubbingTaken, "rubbing"],
+    [f.ticketTaken && !f.ticketStamped, "ticket"],
+    [f.fuseTaken && !f.power, "fuse"],
+    [f.tongueTaken && !f.bellFixed, "tongue"]
+  ];
+
+  requiredItems.forEach(([required, item]) =>
+  {
+    if (required && !carries(item))
+    {
+      throw new Error("В сохранении отсутствует предмет");
+    }
+  });
+
+  if (
+    f.jarTaken &&
+    !carries("jar") &&
+    !carries("steam")
+  )
+  {
+    throw new Error("В сохранении отсутствует банка");
+  }
+
+  if (save.room === "boiler" && !f.power)
+  {
+    throw new Error("Котельная недоступна");
+  }
+
+  if (save.room === "archive" && !f.ticketStamped)
+  {
+    throw new Error("Архив недоступен");
+  }
+
+  if (save.room === "hall" && !f.journey)
+  {
+    throw new Error("Зал недоступен");
+  }
+}
+
+/* ============================================================
+   37. Запись и чтение сохранений
+   ============================================================ */
+
+function snapshot()
+{
+  return {
+    version: SAVE_VERSION,
+    savedAt: Date.now(),
+    room: state.room,
+    hero:
+    {
+      x: hero.x,
+      y: hero.y
+    },
+    inventory: [...state.inventory],
+    flags: { ...state.flags },
+    journal: [...state.journal],
+    visited: { ...state.visited },
+    steps: state.steps
+  };
+}
+
+function writeSave(key, manual = false)
+{
+  if (!started || transition)
+  {
+    return false;
+  }
+
+  try
+  {
+    localStorage.setItem(
+      key,
+      JSON.stringify(snapshot())
+    );
+
+    if (manual)
+    {
+      notify("Я записала, где остановилась.");
+    }
+
+    return true;
+  }
+  catch
+  {
+    if (manual)
+    {
+      notify(
+        "Браузер не разрешил сохранить игру. " +
+        "Текущая смена продолжится."
+      );
+    }
+
+    return false;
+  }
+}
+
+function readSave(key)
+{
+  try
+  {
+    const raw = localStorage.getItem(key);
+
+    if (!raw)
+    {
+      return null;
+    }
+
+    const parsed = JSON.parse(raw);
+
+    return {
+      key,
+      state: validateSave(parsed),
+      savedAt:
+        Number.isFinite(parsed.savedAt)
+          ? parsed.savedAt
+          : 0
+    };
+  }
+  catch
+  {
+    return null;
+  }
+}
+
+function savedCandidates()
+{
+  return [
+    readSave(SAVE_KEY),
+    readSave(AUTO_SAVE_KEY)
+  ]
+    .filter(Boolean)
+    .sort(
+      (first, second) =>
+        second.savedAt - first.savedAt
+    );
+}
+
+function saveLabel(candidate)
+{
+  const room = ROOMS[candidate.state.room].title;
+
+  if (!candidate.savedAt)
+  {
+    return room;
+  }
+
+  const date = new Date(candidate.savedAt);
+
+  if (!Number.isFinite(date.getTime()))
+  {
+    return room;
+  }
+
+  return (
+    room +
+    " · " +
+    date.toLocaleString(
+      "ru-RU",
+      {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      }
+    )
+  );
+}
+
+function applySave(candidate)
+{
+  if (!candidate)
+  {
+    notify("Я не нашла целой записи.");
+    return;
+  }
+
+  state = candidate.state;
+  started = true;
+  selected = null;
+  verb = "walk";
+  hovered = null;
+
+  transition = null;
+  fadeMaterial.opacity = 0;
+
+  ui.speech = null;
+  ui.hintKey = null;
+  ui.hintLevel = 0;
+
+  showPanel(null);
+  installRoom(state.room, state.hero);
+
+  sound.unlock();
+  syncUi();
+
+  notify("Я вспомнила место, на котором остановилась.");
+}
+
+function continueLatest()
+{
+  const candidate = savedCandidates()[0];
+
+  if (!candidate)
+  {
+    notify("Сохранение отсутствует или повреждено.");
+    $("#continue-game").disabled = true;
+    return;
+  }
+
+  applySave(candidate);
+}
+
+function saveManual()
+{
+  if (!canAct())
+  {
+    return;
+  }
+
+  writeSave(SAVE_KEY, true);
+}
+
+function requestLoad()
+{
+  if (!canAct())
+  {
+    return;
+  }
+
+  const candidates = savedCandidates();
+
+  if (candidates.length === 0)
+  {
+    say(
+      "НИНА",
+      "Я не нахожу целой записи. " +
+      "Пока остаётся только эта ночь."
+    );
+
+    return;
+  }
+
+  const options = candidates.map((candidate) =>
+  {
+    const kind =
+      candidate.key === SAVE_KEY
+        ? "Моя запись"
+        : "Автоматическая запись";
+
+    return {
+      text: kind + ": " + saveLabel(candidate),
+      run: () => applySave(candidate)
+    };
+  });
+
+  options.push(
+    {
+      text: "Я останусь в текущей смене.",
+      run: () => {}
+    }
+  );
+
+  choose(
+    "Вспомнить",
+    "Загрузка вернёт события к выбранной записи.",
+    options
+  );
+}
+
+function commit()
+{
+  syncUi();
+
+  if (started && !transition)
+  {
+    writeSave(AUTO_SAVE_KEY);
+  }
+}
+
+/* ============================================================
+   38. Синхронизация интерфейса
+   ============================================================ */
+
+function actionLabel()
+{
+  if (!started)
+  {
+    return "Дежурство ещё не началось.";
+  }
+
+  if (transition)
+  {
+    return "Я перехожу туда, где меня уже ждут.";
+  }
+
+  if (selected && has(selected))
+  {
+    return (
+      "Применить: " +
+      ITEMS[selected].name +
+      (hovered && findSpot(hovered)
+        ? " → " + findSpot(hovered).label
+        : " → выберите объект или предмет")
+    );
+  }
+
+  const entry = hovered ? findSpot(hovered) : null;
+
+  return (
+    VERB_LABELS[verb] +
+    (entry ? ": " + entry.label : " · выберите место")
+  );
+}
+
+function refreshHoverLabel()
+{
+  const entry = hovered ? findSpot(hovered) : null;
+  const node = $("#hover-name");
+
+  if (entry && started && !ui.mode && !transition)
+  {
+    node.textContent = entry.label;
+    node.hidden = false;
+  }
+  else
+  {
+    node.hidden = true;
+  }
+
+  $("#status").textContent = actionLabel();
+}
+
+function renderTargets()
+{
+  const container = $("#targets");
+
+  container.hidden = !zonesVisible;
+  container.replaceChildren();
+
+  if (!zonesVisible)
+  {
+    return;
+  }
+
+  activeSpots().forEach((entry, index) =>
+  {
+    const button = document.createElement("button");
+
+    button.textContent =
+      String(index + 1) + ". " + entry.label;
+
+    button.addEventListener("click", () =>
+    {
+      activateSpot(findSpot(entry.id));
+    });
+
+    button.addEventListener("contextmenu", (event) =>
+    {
+      event.preventDefault();
+      activateSpot(findSpot(entry.id), "look");
+    });
+
+    container.appendChild(button);
+  });
+}
+
+function syncUi()
+{
+  if (selected && !has(selected))
+  {
+    selected = null;
+  }
+
+  if (hovered && !findSpot(hovered))
+  {
+    hovered = null;
+  }
+
+  document.querySelectorAll("[data-verb]").forEach(
+    (button) =>
+    {
+      const active = button.dataset.verb === verb;
+
+      button.classList.toggle("active", active);
+
+      button.setAttribute(
+        "aria-pressed",
+        String(active)
+      );
+    }
+  );
+
+  $("#room-name").textContent = ROOMS[state.room].title;
+
+  $("#targets-button").classList.toggle(
+    "active",
+    zonesVisible
+  );
+
+  $("#targets-button").setAttribute(
+    "aria-pressed",
+    String(zonesVisible)
+  );
+
+  renderInventory();
+  renderTargets();
+  refreshHoverLabel();
+}
+
+function persistSettings()
+{
+  try
+  {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify(settings)
+    );
+  }
+  catch
+  {
+    notify("Настройки действуют до закрытия страницы.");
+  }
+}
+
+function syncSettings()
+{
+  $("#audio-button").textContent =
+    settings.muted ? "Звук: выкл." : "Звук: вкл.";
+
+  $("#motion-button").textContent =
+    settings.reducedMotion
+      ? "Движение: мин."
+      : "Движение: вкл.";
+
+  $("#audio-button").setAttribute(
+    "aria-pressed",
+    String(!settings.muted)
+  );
+
+  $("#motion-button").setAttribute(
+    "aria-pressed",
+    String(settings.reducedMotion)
+  );
+
+  sound.mute(settings.muted || document.hidden);
+}
+
+function toggleAudio()
+{
+  settings.muted = !settings.muted;
+
+  sound.unlock();
+  syncSettings();
+  persistSettings();
+}
+
+function toggleMotion()
+{
+  settings.reducedMotion = !settings.reducedMotion;
+
+  effectTime = 1;
+  spriteTime = 1;
+
+  syncSettings();
+  persistSettings();
+}
+
+function toggleZones()
+{
+  if (!canAct())
+  {
+    return;
+  }
+
+  zonesVisible = !zonesVisible;
+
+  renderTargets();
+  syncUi();
+  effectTime = 1;
+}
+
+/* ============================================================
+   39. Мышь и сенсорный экран
+   ============================================================ */
+
+function eventPoint(event)
+{
+  const bounds =
+    renderer.domElement.getBoundingClientRect();
+
+  return {
+    x:
+      ((event.clientX - bounds.left) / bounds.width) * W,
+    y:
+      ((event.clientY - bounds.top) / bounds.height) * H
+  };
+}
+
+renderer.domElement.addEventListener(
+  "pointermove",
+  (event) =>
+  {
+    if (!canAct())
+    {
+      return;
+    }
+
+    const entry = hitSpot(eventPoint(event));
+    const next = entry ? entry.id : null;
+
+    if (hovered !== next)
+    {
+      hovered = next;
+      refreshHoverLabel();
+      effectTime = 1;
+    }
+
+    renderer.domElement.style.cursor =
+      selected
+        ? "crosshair"
+        : entry
+          ? "pointer"
+          : "default";
+  }
+);
+
+renderer.domElement.addEventListener(
+  "pointerleave",
+  () =>
+  {
+    hovered = null;
+    refreshHoverLabel();
+    effectTime = 1;
+  }
+);
+
+renderer.domElement.addEventListener(
+  "click",
+  (event) =>
+  {
+    if (!canAct() || event.button !== 0)
+    {
+      return;
+    }
+
+    sound.unlock();
+
+    const point = eventPoint(event);
+    const entry = hitSpot(point);
+
+    if (entry)
+    {
+      activateSpot(entry);
+      return;
+    }
+
+    if (
+      verb === "walk" &&
+      point.y >= FLOOR.top - 18
+    )
+    {
+      walkTo(point);
+      return;
+    }
+
+    if (verb === "look")
+    {
+      say(
+        "НИНА",
+        "Я всматриваюсь в промежуток между вещами. " +
+        "Он выглядит обжитым."
+      );
+
+      return;
+    }
+
+    notify("Здесь нет подходящего объекта.");
+  }
+);
+
+renderer.domElement.addEventListener(
+  "contextmenu",
+  (event) =>
+  {
+    event.preventDefault();
+
+    if (!canAct())
+    {
+      return;
+    }
+
+    const entry = hitSpot(eventPoint(event));
+
+    if (entry)
+    {
+      activateSpot(entry, "look");
+    }
+  }
+);
+
+renderer.domElement.addEventListener(
+  "webglcontextlost",
+  (event) =>
+  {
+    event.preventDefault();
+    stopWalking();
+
+    notify(
+      "Графический контекст временно потерян. " +
+      "Последние события сохранены автоматически."
+    );
+  }
+);
+
+renderer.domElement.addEventListener(
+  "webglcontextrestored",
+  () =>
+  {
+    dirty = true;
+
+    actorTexture.needsUpdate = true;
+    shadowTexture.needsUpdate = true;
+    effectsTexture.needsUpdate = true;
+
+    notify("Изображение восстановлено.");
+  }
+);
+
+/* ============================================================
+   40. Клавиатура
+   ============================================================ */
+
+function trapPanelFocus(event)
+{
+  if (event.key !== "Tab" || !ui.mode)
+  {
+    return false;
+  }
+
+  const panel = $("#" + ui.mode);
+
+  const buttons = Array.from(
+    panel.querySelectorAll("button:not(:disabled)")
+  ).filter(
+    (button) => button.getClientRects().length > 0
+  );
+
+  if (buttons.length === 0)
+  {
+    return false;
+  }
+
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  const current = document.activeElement;
+
+  if (
+    event.shiftKey &&
+    (
+      current === first ||
+      !panel.contains(current)
+    )
+  )
+  {
+    event.preventDefault();
+    last.focus();
+    return true;
+  }
+
+  if (
+    !event.shiftKey &&
+    (
+      current === last ||
+      !panel.contains(current)
+    )
+  )
+  {
+    event.preventDefault();
+    first.focus();
+    return true;
+  }
+
+  return false;
+}
+
+document.addEventListener(
+  "keydown",
+  (event) =>
+  {
+    if (event.ctrlKey || event.metaKey || event.altKey)
+    {
+      return;
+    }
+
+    if (trapPanelFocus(event))
+    {
+      return;
+    }
+
+    if (event.code === "KeyM")
+    {
+      event.preventDefault();
+      toggleAudio();
+      return;
+    }
+
+    if (
+      ui.mode === "speech" &&
+      (
+        event.code === "Space" ||
+        event.key === "Enter"
+      )
+    )
+    {
+      event.preventDefault();
+      nextSpeech();
+      return;
+    }
+
+    if (handleSafeKey(event))
+    {
+      return;
+    }
+
+    if (event.key === "Escape")
+    {
+      event.preventDefault();
+
+      if (ui.mode === "speech" && ui.speech)
+      {
+        ui.speech.index = ui.speech.lines.length - 1;
+        nextSpeech();
+        return;
+      }
+
+      if (
+        ui.mode === "choice" ||
+        ui.mode === "journal" ||
+        ui.mode === "help" ||
+        ui.mode === "ending"
+      )
+      {
+        showPanel(null);
+        commit();
+        return;
+      }
+
+      if (canAct())
+      {
+        selected = null;
+        verb = "walk";
+        stopWalking();
+        syncUi();
+      }
+
+      return;
+    }
+
+    if (!canAct())
+    {
+      return;
+    }
+
+    if (/^[1-5]$/.test(event.key))
+    {
+      event.preventDefault();
+      setVerb(VERBS[Number(event.key) - 1]);
+      return;
+    }
+
+    switch (event.code)
+    {
+      case "KeyJ":
+        event.preventDefault();
+        openJournal();
+        return;
+
+      case "KeyH":
+        event.preventDefault();
+        showHint();
+        return;
+
+      case "KeyS":
+        event.preventDefault();
+        saveManual();
+        return;
+
+      case "KeyL":
+        event.preventDefault();
+        requestLoad();
+        return;
+
+      case "F2":
+        event.preventDefault();
+        toggleZones();
+        return;
+    }
+
+    const moves =
+    {
+      ArrowLeft: [-55, 0],
+      ArrowRight: [55, 0],
+      ArrowUp: [0, -18],
+      ArrowDown: [0, 18]
+    };
+
+    if (own(moves, event.key))
+    {
+      event.preventDefault();
+
+      const move = moves[event.key];
+
+      walkTo(
+        {
+          x: hero.x + move[0],
+          y: hero.y + move[1]
+        }
+      );
+    }
+  }
+);
+
+/* ============================================================
+   41. Кнопки интерфейса
+   ============================================================ */
+
+document.querySelectorAll("[data-verb]").forEach(
+  (button) =>
+  {
+    button.addEventListener("click", () =>
+    {
+      if (canAct())
+      {
+        setVerb(button.dataset.verb);
+      }
+    });
+  }
+);
+
+$("#speech-next").addEventListener(
+  "click",
+  nextSpeech
+);
+
+$("#journal-button").addEventListener(
+  "click",
+  openJournal
+);
+
+$("#journal-close").addEventListener(
+  "click",
+  () =>
+  {
+    showPanel(null);
+    syncUi();
+  }
+);
+
+$("#hint-button").addEventListener(
+  "click",
+  showHint
+);
+
+$("#save-button").addEventListener(
+  "click",
+  saveManual
+);
+
+$("#load-button").addEventListener(
+  "click",
+  requestLoad
+);
+
+$("#audio-button").addEventListener(
+  "click",
+  toggleAudio
+);
+
+$("#motion-button").addEventListener(
+  "click",
+  toggleMotion
+);
+
+$("#targets-button").addEventListener(
+  "click",
+  toggleZones
+);
+
+$("#help-button").addEventListener(
+  "click",
+  openHelp
+);
+
+$("#help-close").addEventListener(
+  "click",
+  () =>
+  {
+    showPanel(null);
+    syncUi();
+  }
+);
+
+$("#ending-return").addEventListener(
+  "click",
+  () =>
+  {
+    showPanel(null);
+
+    notify(
+      "Я снова стою перед автоматом. " +
+      "Последнее решение ещё не принято."
+    );
+
+    commit();
+  }
+);
+
+$("#ending-new").addEventListener(
+  "click",
+  () => newGame()
+);
+
+$("#new-game").addEventListener(
+  "click",
+  () => newGame()
+);
+
+$("#continue-game").addEventListener(
+  "click",
+  continueLatest
+);
+
+/* ============================================================
+   42. Новая игра
+   ============================================================ */
+
+function newGame()
+{
+  state = freshState();
+  started = true;
+
+  selected = null;
+  verb = "walk";
+  hovered = null;
+
+  transition = null;
+  fadeMaterial.opacity = 0;
+
+  ui.speech = null;
+  ui.hintKey = null;
+  ui.hintLevel = 0;
+
+  showPanel(null);
+
+  const entry = installRoom("kitchen");
+
+  note("arrival");
+  sound.unlock();
+
+  commit();
+
+  say(
+    "НИНА",
+    [
+      entry,
+      "Я замечаю на столе талон. " +
+      "Номер ноль. На обороте моим почерком: " +
+      "«Не отдавай им пустую сторону»."
+    ]
+  );
+
+  notify(
+    "Начните с осмотра кухни. " +
+    "F2 показывает активные объекты."
+  );
+}
+
+/* ============================================================
+   43. Пауза при сворачивании
+   ============================================================ */
+
+document.addEventListener(
+  "visibilitychange",
+  () =>
+  {
+    lastTime = 0;
+
+    sound.mute(
+      settings.muted || document.hidden
+    );
+
+    if (document.hidden && started && !transition)
+    {
+      writeSave(AUTO_SAVE_KEY);
+    }
+  }
+);
+
+window.addEventListener(
+  "pagehide",
+  () =>
+  {
+    if (started && !transition)
+    {
+      writeSave(AUTO_SAVE_KEY);
+    }
+  }
+);
+
+/* ============================================================
+   44. Главный цикл
+   ============================================================ */
+
+function frameLoop(timestamp)
+{
+  requestAnimationFrame(frameLoop);
+
+  const delta =
+    lastTime === 0
+      ? 0
+      : Math.min(
+          (timestamp - lastTime) / 1000,
+          0.05
+        );
+
+  lastTime = timestamp;
+
+  if (document.hidden)
+  {
+    return;
+  }
+
+  worldTime += delta;
+  effectTime += delta;
+  spriteTime += delta;
+
+  updateTransition(delta);
+  updateWalking(delta);
+
+  if (dirty)
+  {
+    paintBackground();
+    effectTime = 1;
+  }
+
+  if (spriteTime >= 1 / 12)
+  {
+    spriteTime = 0;
+    paintActor();
+  }
+
+  if (effectTime >= 1 / 20)
+  {
+    effectTime = 0;
+    paintEffects(worldTime);
+  }
+
+  positionActor();
+  renderer.render(scene, camera);
+}
+
+/* ============================================================
+   45. Запуск
+   ============================================================ */
+
+syncSettings();
+syncUi();
+
+paintBackground();
+paintActor();
+paintEffects(0);
+positionActor();
+
+$("#loading").hidden = true;
+
+$("#continue-game").disabled =
+  savedCandidates().length === 0;
+
+showPanel("intro");
+
+const initialButton =
+  $("#continue-game").disabled
+    ? $("#new-game")
+    : $("#continue-game");
+
+initialButton.focus(
+  { preventScroll: true }
+);
+
+requestAnimationFrame(frameLoop);
+</script>
+</body>
+</html>
