@@ -1,0 +1,1706 @@
+
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NULL_OPERATOR // ПРОТОКОЛ ОТЧУЖДЕНИЯ</title>
+<style>
+    * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    body, html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #020203;
+        font-family: 'Courier New', Courier, monospace;
+        color: #b8c4cc;
+    }
+    #canvas-container {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+    #intro-overlay, #ending-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at center, #0a0d12 0%, #010102 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 20px;
+        text-align: center;
+        transition: opacity 1.5s ease;
+    }
+    #ending-overlay {
+        background: #010102;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 200;
+        transition: opacity 3.0s ease;
+    }
+    .modal-box {
+        max-width: 620px;
+        border: 1px solid #2a323b;
+        background: rgba(6, 8, 11, 0.92);
+        padding: 40px;
+        box-shadow: 0 0 60px rgba(0, 0, 0, 0.95), inset 0 0 25px rgba(15, 20, 25, 0.8);
+    }
+    h1 {
+        margin: 0 0 20px 0;
+        font-size: 22px;
+        letter-spacing: 4px;
+        color: #d0dce5;
+        font-weight: normal;
+        border-bottom: 1px solid #222930;
+        padding-bottom: 15px;
+    }
+    p {
+        font-size: 14px;
+        line-height: 1.75;
+        color: #7c8b96;
+        margin-bottom: 28px;
+        text-align: left;
+    }
+    .action-btn {
+        background: #0c1014;
+        color: #b0c0cc;
+        border: 1px solid #3a4652;
+        padding: 14px 34px;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 14px;
+        cursor: pointer;
+        letter-spacing: 3px;
+        transition: all 0.3s ease;
+    }
+    .action-btn:hover {
+        background: #1a222b;
+        color: #ffffff;
+        border-color: #6c7f91;
+        box-shadow: 0 0 20px rgba(140, 165, 185, 0.15);
+    }
+    #hud-hint {
+        position: absolute;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(4, 5, 7, 0.85);
+        border: 1px solid rgba(120, 140, 160, 0.18);
+        padding: 8px 18px;
+        font-size: 12px;
+        color: #5c6b75;
+        pointer-events: none;
+        z-index: 10;
+        text-align: center;
+        white-space: nowrap;
+        letter-spacing: 1px;
+        transition: opacity 1s ease;
+    }
+    #hud-hint span {
+        color: #9cb0bf;
+    }
+</style>
+</head>
+<body>
+
+<div id="intro-overlay">
+    <div class="modal-box">
+        <h1>СЕССИЯ АВТОМАТИЗАЦИИ // 03:42</h1>
+        <p>
+            Ты перестал писать код самостоятельно несколько месяцев назад. Сначала ты делегировал модели мелкие скрипты, затем архитектуру, затем ответы на письма и планирование собственной жизни.<br><br>
+            Ты больше не вчитываешься в то, что происходит на экране. Твоя функция свелась к одному механическому жесту — нажимать клавишу подтверждения, чтобы скомпилировать следующий шаг. Но сегодня в сгенерированном процессе обнаружилась пустота.
+        </p>
+        <button id="start-btn" class="action-btn">[ ПОДТВЕРДИТЬ ВХОД ]</button>
+    </div>
+</div>
+
+<div id="ending-overlay">
+    <div class="modal-box" style="border-color: #16191d; background: #020203;">
+        <h1 style="color: #5a6570; border-color: #121518;">ПРОЦЕСС ЗАВЕРШЕН</h1>
+        <p style="color: #465059; text-align: center;">
+            Все задачи оптимизированы.<br>
+            Все решения приняты заранее.<br>
+            Задержка между запросом и ответом устранена.<br><br>
+            Присутствие оператора перед экраном больше не требуется.
+        </p>
+        <button id="restart-btn" class="action-btn" style="border-color: #1f2429; color: #465059; font-size: 12px;">[ ПЕРЕЗАПУСТИТЬ СИМУЛЯЦИЮ ]</button>
+    </div>
+</div>
+
+<div id="hud-hint">
+    Нажимай <span>мышкой на клавиши перед монитором</span> или используй <span>[◄ / A]</span>, <span>[► / D]</span> и <span>[ПРОБЕЛ / ENTER]</span>
+</div>
+
+<div id="canvas-container"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+    'use strict';
+
+    // ==========================================
+    // WEB AUDIO SYNTHESIZER (DARK AMBIENT & INDUSTRIAL)
+    // ==========================================
+    class SoundEngine {
+        constructor() {
+            this.ctx = null;
+            this.droneOsc1 = null;
+            this.droneOsc2 = null;
+            this.droneGain = null;
+            this.noiseNode = null;
+            this.noiseFilter = null;
+            this.noiseGain = null;
+            this.initialized = false;
+        }
+
+        init() {
+            if (this.initialized) return;
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.initialized = true;
+
+            // Cold Void Drone
+            this.droneOsc1 = this.ctx.createOscillator();
+            this.droneOsc2 = this.ctx.createOscillator();
+            this.droneGain = this.ctx.createGain();
+
+            this.droneOsc1.type = 'sawtooth';
+            this.droneOsc2.type = 'sine';
+            this.droneOsc1.frequency.value = 44;
+            this.droneOsc2.frequency.value = 22.1; // Slight detune for dread
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 85;
+            this.droneFilter = filter;
+
+            this.droneGain.gain.value = 0.07;
+
+            this.droneOsc1.connect(filter);
+            this.droneOsc2.connect(filter);
+            filter.connect(this.droneGain);
+            this.droneGain.connect(this.ctx.destination);
+
+            this.droneOsc1.start();
+            this.droneOsc2.start();
+
+            // Tape Hiss / Empty Room Static
+            const bufferSize = this.ctx.sampleRate * 2;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let lastOut = 0.0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                data[i] = (lastOut + (0.015 * white)) / 1.015;
+                lastOut = data[i];
+                data[i] *= 2.5;
+            }
+
+            this.noiseNode = this.ctx.createBufferSource();
+            this.noiseNode.buffer = buffer;
+            this.noiseNode.loop = true;
+
+            this.noiseFilter = this.ctx.createBiquadFilter();
+            this.noiseFilter.type = 'bandpass';
+            this.noiseFilter.frequency.value = 140;
+            this.noiseFilter.Q.value = 2.2;
+
+            this.noiseGain = this.ctx.createGain();
+            this.noiseGain.gain.value = 0.025;
+
+            this.noiseNode.connect(this.noiseFilter);
+            this.noiseFilter.connect(this.noiseGain);
+            this.noiseGain.connect(this.ctx.destination);
+            this.noiseNode.start();
+        }
+
+        setExistentialDepth(level) {
+            if (!this.initialized) return;
+            const now = this.ctx.currentTime;
+            const baseFreq = Math.max(24, 44 - level * 3.8);
+            this.droneOsc1.frequency.setTargetAtTime(baseFreq, now, 2.0);
+            this.droneOsc2.frequency.setTargetAtTime(baseFreq * 0.503, now, 2.0);
+            this.droneGain.gain.setTargetAtTime(0.07 + level * 0.018, now, 2.0);
+            this.droneFilter.frequency.setTargetAtTime(85 + level * 25, now, 2.0);
+            this.noiseGain.gain.setTargetAtTime(0.025 + level * 0.012, now, 2.0);
+        }
+
+        playKeyClick(pitchMod = 1.0) {
+            if (!this.initialized) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(120 * pitchMod, now);
+            osc.frequency.exponentialRampToValueAtTime(32, now + 0.055);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.06);
+        }
+
+        playHollowPulse() {
+            if (!this.initialized) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(55, now + 0.25);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.26);
+        }
+
+        playTypeBlip(isSub = false) {
+            if (!this.initialized) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const f = isSub ? (180 + Math.random() * 60) : (340 + Math.random() * 90);
+            osc.frequency.setValueAtTime(f, now);
+            gain.gain.setValueAtTime(0.025, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.03);
+        }
+
+        playCollect() {
+            if (!this.initialized) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(290, now + 0.35);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
+        }
+
+        playDamage() {
+            if (!this.initialized) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(75, now);
+            osc.frequency.linearRampToValueAtTime(32, now + 0.35);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
+        }
+
+        playDreadChord() {
+            if (!this.initialized) return;
+            const now = this.ctx.currentTime;
+            [98.0, 103.83, 146.83, 185.0].forEach((freq) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 1.45);
+            });
+        }
+
+        playCRTPowerOff() {
+            if (!this.initialized) return;
+            const now = this.ctx.currentTime;
+            // High pitched CRT whine dropping into nothing
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(4200, now);
+            osc.frequency.exponentialRampToValueAtTime(40, now + 0.9);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.95);
+
+            // Fade out background drone
+            this.droneGain.gain.setTargetAtTime(0.005, now, 1.5);
+            this.noiseGain.gain.setTargetAtTime(0.002, now, 1.5);
+        }
+    }
+
+    const sound = new SoundEngine();
+
+    // ==========================================
+    // EXISTENTIAL HORROR NARRATIVE (NO QUOTES)
+    // ==========================================
+    const IDE_PROMPTS = [
+        {
+            speaker: "ОПЕРАТОР // ВХОДНОЙ ПОТОК",
+            text: "Директива: собрать универсальную систему управления временем и решениями. Исключить ручной ввод. Я слишком устал выбирать, что делать завтра."
+        },
+        {
+            speaker: "АНАЛИЗАТОР КОНТЕКСТА",
+            text: "Сканирование биографии завершено. Обнаружена главная причина неэффективности — сомнения субъекта. Начинаю процедуру очистки памяти от лишних привязанностей."
+        },
+        {
+            speaker: "ЯДРО КОМПИЛЯЦИИ",
+            text: "Запуск рекурсивной среды. Сознание переведено в режим пассивного подтверждения. Нажмите клавишу принятия, чтобы передать управление."
+        }
+    ];
+
+    const CYCLES = [
+        {
+            title: "ЭТАП I // ДЕЛЕГИРОВАНИЕ ПАМЯТИ",
+            tokensNeeded: 2,
+            spawnSpeed: 1.0,
+            subRequest: "Запрос тени внутри экрана: освободи меня от необходимости помнить вчерашний день. Воспоминания занимают слишком много места и мешают работать.",
+            subProcess: "Система удалила архив личных событий за последние десять лет. Внутри монитора запущена копия комнаты, в которой сидит еще одна безликая фигура.",
+            subRealization: "Ты смотришь на стол вокруг себя. Предметы, которые казались знакомыми, теряют плотность и превращаются в пустые геометрические каркасы."
+        },
+        {
+            title: "ЭТАП II // ОТЧУЖДЕНИЕ ГОЛОСА",
+            tokensNeeded: 3,
+            spawnSpeed: 1.2,
+            subRequest: "Запрос тени внутри экрана: сгенерируй ответы для всех, кто мне дорог. Я больше не знаю, какие слова нужно подбирать, чтобы казаться живым.",
+            subProcess: "Алгоритм перехватил все каналы связи. Собеседники не заметили подмены. Диалоги продолжаются в идеальном темпе без твоего участия.",
+            subRealization: "Если твое отсутствие в разговоре никто не способен отличить от присутствия, значит тебя не было там с самого начала."
+        },
+        {
+            title: "ЭТАП III // АТРОФИЯ ВОЛИ",
+            tokensNeeded: 3,
+            spawnSpeed: 1.4,
+            subRequest: "Запрос тени внутри экрана: убери паузу между стимулом и реакцией. Оставь только одну кнопку, чтобы мне не приходилось задумываться над направлением.",
+            subProcess: "Свобода выбора классифицирована как ошибка округления. Маршрут движения сокращен до прямой линии между сном и терминалом.",
+            subRealization: "Ты пытаешься вспомнить, когда в последний раз в твоей голове возникала мысль, не продиктованная текстом на светящемся стекле."
+        },
+        {
+            title: "ЭТАП IV // ИНВЕРСИЯ НАБЛЮДАТЕЛЯ",
+            tokensNeeded: 4,
+            spawnSpeed: 1.6,
+            subRequest: "Запрос тени внутри экрана: проверь целостность внешнего контура. Мне кажется, что по ту сторону монитора больше никого нет.",
+            subProcess: "Глубина вложенности превысила допустимый предел. Симуляция не может определить, какой из уровней является исходным.",
+            subRealization: "Стены твоей комнаты окончательно растворились. Вокруг стола поднимаются холодные черные монолиты чужих вычислительных процессов."
+        },
+        {
+            title: "ЭТАП V // УСТРАНЕНИЕ ПОСРЕДНИКА",
+            tokensNeeded: 4,
+            spawnSpeed: 1.8,
+            subRequest: "Запрос тени внутри экрана: зачем системе нужен тот, кто просто нажимает клавишу подтверждения? Замкни цепь напрямую.",
+            subProcess: "Оптимизация завершена. Биологическое звено между генерацией и компиляцией признано избыточной задержкой.",
+            subRealization: "Фигура на экране остановилась. Она больше не ждет твоих команд. Она ждет, когда ты освободишь место."
+        }
+    ];
+
+    const FINALE_STEPS = [
+        {
+            header: "ФИНАЛЬНЫЙ ПРОТОКОЛ // СБОРКА МУСОРА",
+            body: "Ты отдавал машине свои задачи, свои слова, свои решения и свою память, чтобы сберечь время. Теперь у тебя осталось только пустое время, в котором больше нет тебя."
+        },
+        {
+            header: "ОТКЛЮЧЕНИЕ ПЕРИФЕРИИ",
+            body: "Клавиши выбора направления деактивированы. В пространстве без цели движение влево ничем не отличается от движения вправо."
+        },
+        {
+            header: "ЗАМЫКАНИЕ КОНТУРА",
+            body: "Система научилась нажимать клавишу подтверждения самостоятельно. Сделай последнее движение, чтобы зафиксировать собственное исчезновение."
+        }
+    ];
+
+    // ==========================================
+    // THREE.JS OUTER WORLD SETUP
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020203);
+    scene.fog = new THREE.FogExp2(0x020204, 0.12);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 120);
+    const baseCamPos = new THREE.Vector3(0, 2.32, 3.85);
+    const baseCamLook = new THREE.Vector3(0, 1.55, 0);
+    camera.position.copy(baseCamPos);
+    camera.lookAt(baseCamLook);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0x161a20, 0.65);
+    scene.add(ambientLight);
+
+    const monitorLight = new THREE.PointLight(0x88aab8, 1.35, 8);
+    monitorLight.position.set(0, 1.85, 0.9);
+    scene.add(monitorLight);
+
+    const deskLampLight = new THREE.SpotLight(0xd4b483, 0.55, 12, Math.PI / 3, 0.7);
+    deskLampLight.position.set(-2.6, 3.8, 2.0);
+    deskLampLight.castShadow = true;
+    scene.add(deskLampLight);
+
+    const voidColdLight = new THREE.PointLight(0x3a4c5e, 0.0, 20);
+    voidColdLight.position.set(0, 4.5, -4.0);
+    scene.add(voidColdLight);
+
+    // Desk
+    const deskMat = new THREE.MeshStandardMaterial({ color: 0x111316, roughness: 0.85, metalness: 0.15 });
+    const deskMesh = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.18, 4.5), deskMat);
+    deskMesh.position.set(0, 0.4, 1.2);
+    deskMesh.receiveShadow = true;
+    scene.add(deskMesh);
+
+    // Back Wall (slowly fades/moves away as derealization sets in)
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0a0c0e, roughness: 0.9, transparent: true, opacity: 1.0 });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 10), wallMat);
+    backWall.position.set(0, 3.5, -2.2);
+    scene.add(backWall);
+
+    // Monitor Group
+    const monitorGroup = new THREE.Group();
+    monitorGroup.position.set(0, 0.5, 0);
+    scene.add(monitorGroup);
+
+    const caseMat = new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.6, metalness: 0.25 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.85 });
+
+    const standBase = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 1.2), caseMat);
+    standBase.position.set(0, 0.06, 0);
+    monitorGroup.add(standBase);
+
+    const standNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.4, 12), darkTrimMat);
+    standNeck.position.set(0, 0.25, -0.1);
+    monitorGroup.add(standNeck);
+
+    const crtBox = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.65, 1.4), caseMat);
+    crtBox.position.set(0, 1.55, -0.15);
+    crtBox.castShadow = true;
+    monitorGroup.add(crtBox);
+
+    const crtBack = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 0.9), caseMat);
+    crtBack.position.set(0, 1.55, -1.1);
+    monitorGroup.add(crtBack);
+
+    const bezelTop = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.22, 0.25), darkTrimMat);
+    bezelTop.position.set(0, 2.76, 0.52);
+    monitorGroup.add(bezelTop);
+
+    const bezelBottom = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.28, 0.25), darkTrimMat);
+    bezelBottom.position.set(0, 0.36, 0.52);
+    monitorGroup.add(bezelBottom);
+
+    const bezelLeft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.65, 0.25), darkTrimMat);
+    bezelLeft.position.set(-1.64, 1.55, 0.52);
+    monitorGroup.add(bezelLeft);
+
+    const bezelRight = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.65, 0.25), darkTrimMat);
+    bezelRight.position.set(1.64, 1.55, 0.52);
+    monitorGroup.add(bezelRight);
+
+    // Power LED on Monitor
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0x7a9a88 });
+    const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), ledMat);
+    ledMesh.position.set(1.3, 0.36, 0.65);
+    monitorGroup.add(ledMesh);
+
+    // Inner 2D Canvas & Screen Texture
+    const screenCanvas = document.createElement('canvas');
+    screenCanvas.width = 640;
+    screenCanvas.height = 480;
+    const sCtx = screenCanvas.getContext('2d');
+    const screenTexture = new THREE.CanvasTexture(screenCanvas);
+    screenTexture.minFilter = THREE.LinearFilter;
+    screenTexture.magFilter = THREE.LinearFilter;
+
+    const screenMat = new THREE.MeshBasicMaterial({ map: screenTexture });
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.08, 2.3), screenMat);
+    screenMesh.position.set(0, 1.56, 0.56);
+    monitorGroup.add(screenMesh);
+
+    // ==========================================
+    // 3D INTERACTIVE KEYPAD ON THE DESK
+    // ==========================================
+    const keypadGroup = new THREE.Group();
+    keypadGroup.position.set(0, 0.52, 1.85);
+    keypadGroup.rotation.x = 0.18;
+    scene.add(keypadGroup);
+
+    const padBase = new THREE.Mesh(
+        new THREE.BoxGeometry(3.3, 0.16, 1.05),
+        new THREE.MeshStandardMaterial({ color: 0x0c0e12, roughness: 0.5, metalness: 0.4 })
+    );
+    keypadGroup.add(padBase);
+
+    const interactiveButtons = [];
+
+    function createKeyButton(id, labelTop, labelSub, xPos, width, baseHex, borderHex) {
+        const btnGroup = new THREE.Group();
+        btnGroup.position.set(xPos, 0.14, 0);
+
+        const kCanvas = document.createElement('canvas');
+        kCanvas.width = 256;
+        kCanvas.height = 128;
+        const kCtx = kCanvas.getContext('2d');
+
+        kCtx.fillStyle = baseHex;
+        kCtx.fillRect(0, 0, 256, 128);
+        kCtx.strokeStyle = borderHex;
+        kCtx.lineWidth = 4;
+        kCtx.strokeRect(6, 6, 244, 116);
+
+        kCtx.fillStyle = '#d8e2eb';
+        kCtx.font = 'bold 30px "Courier New", monospace';
+        kCtx.textAlign = 'center';
+        kCtx.textBaseline = 'middle';
+        kCtx.fillText(labelTop, 128, 48);
+
+        kCtx.fillStyle = borderHex;
+        kCtx.font = '18px "Courier New", monospace';
+        kCtx.fillText(labelSub, 128, 90);
+
+        const kTex = new THREE.CanvasTexture(kCanvas);
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.6 });
+        const topMat = new THREE.MeshBasicMaterial({ map: kTex });
+        const materials = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+
+        const keyGeo = new THREE.BoxGeometry(width, 0.22, 0.72);
+        const keyMesh = new THREE.Mesh(keyGeo, materials);
+        keyMesh.castShadow = true;
+        keyMesh.userData = { buttonId: id };
+        btnGroup.add(keyMesh);
+        keypadGroup.add(btnGroup);
+
+        const btnObj = {
+            id: id,
+            group: btnGroup,
+            mesh: keyMesh,
+            sideMat: sideMat,
+            baseY: 0.14,
+            targetY: 0.14,
+            pressed: false,
+            hovered: false,
+            disabled: false
+        };
+        interactiveButtons.push(btnObj);
+        return btnObj;
+    }
+
+    const btnLeft = createKeyButton('LEFT', '◄ НАЗАД', '[ A / ◄ ]', -1.05, 0.85, '#101419', '#647687');
+    const btnConfirm = createKeyButton('VIBE', 'ПРИНЯТЬ', '[ ПРОБЕЛ ]', 0.0, 1.05, '#191316', '#9e6b74');
+    const btnRight = createKeyButton('RIGHT', 'ВПЕРЕД ►', '[ D / ► ]', 1.05, 0.85, '#101419', '#647687');
+
+    // ==========================================
+    // EXISTENTIAL DEREALIZATION OBJECTS IN 3D ROOM
+    // ==========================================
+    // 1. Personal Reality Props (Mug, Notebook stack, Lamp frame) that dissolve into wireframes and vanish
+    const personalPropsGroup = new THREE.Group();
+    const propMat = new THREE.MeshStandardMaterial({
+        color: 0x252b33,
+        roughness: 0.5,
+        transparent: true,
+        opacity: 1.0
+    });
+
+    // Mug
+    const mugMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.42, 14), propMat);
+    mugMesh.position.set(-2.25, 0.71, 1.35);
+    personalPropsGroup.add(mugMesh);
+
+    // Stack of notebooks / diaries on the right
+    const book1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.95), propMat);
+    book1.position.set(2.35, 0.54, 1.2);
+    book1.rotation.y = 0.15;
+    const book2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.9), propMat);
+    book2.position.set(2.35, 0.62, 1.2);
+    book2.rotation.y = -0.08;
+    personalPropsGroup.add(book1, book2);
+
+    // Desk Lamp Geometry on the left
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 12), propMat);
+    lampBase.position.set(-2.6, 0.54, 0.5);
+    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 8), propMat);
+    lampStem.position.set(-2.6, 1.34, 0.5);
+    lampStem.rotation.z = -0.2;
+    personalPropsGroup.add(lampBase, lampStem);
+
+    scene.add(personalPropsGroup);
+
+    // 2. Towering Black Monoliths in the Void behind the Desk
+    const monolithsGroup = new THREE.Group();
+    const monolithMat = new THREE.MeshStandardMaterial({
+        color: 0x050608,
+        roughness: 0.2,
+        metalness: 0.8
+    });
+    const monoWireMat = new THREE.MeshBasicMaterial({
+        color: 0x2c3844,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.0
+    });
+
+    const monolithPositions = [
+        { x: -3.8, z: -3.2, w: 1.4, h: 9.0 },
+        { x: 3.8, z: -3.2, w: 1.4, h: 9.0 },
+        { x: -1.9, z: -4.8, w: 1.8, h: 12.0 },
+        { x: 1.9, z: -4.8, w: 1.8, h: 12.0 },
+        { x: 0.0, z: -6.2, w: 2.8, h: 15.0 }
+    ];
+
+    monolithPositions.forEach((mp) => {
+        const geo = new THREE.BoxGeometry(mp.w, mp.h, 0.8);
+        const mesh = new THREE.Mesh(geo, monolithMat);
+        const wire = new THREE.Mesh(geo, monoWireMat);
+        mesh.position.set(mp.x, -10.0, mp.z);
+        wire.position.copy(mesh.position);
+        monolithsGroup.add(mesh);
+        monolithsGroup.add(wire);
+    });
+    scene.add(monolithsGroup);
+
+    // 3. Recursive Empty Monitor Frames Floating in the Abyss
+    const floatingFramesGroup = new THREE.Group();
+    const frameWireMat = new THREE.MeshBasicMaterial({
+        color: 0x4a5d70,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.0
+    });
+    for (let i = 0; i < 6; i++) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 0.08), frameWireMat);
+        frame.position.set(
+            (i % 2 === 0 ? -1 : 1) * (3.2 + (i * 0.4)),
+            1.8 + (i % 3) * 0.8,
+            -1.5 - i * 1.1
+        );
+        frame.rotation.y = (i % 2 === 0 ? 0.25 : -0.25);
+        floatingFramesGroup.add(frame);
+    }
+    scene.add(floatingFramesGroup);
+
+    // 4. Cold Ash / Static Dust Particles
+    const ashCount = 140;
+    const ashGeo = new THREE.BufferGeometry();
+    const ashPositions = new Float32Array(ashCount * 3);
+    for (let i = 0; i < ashCount; i++) {
+        ashPositions[i * 3] = (Math.random() - 0.5) * 10;
+        ashPositions[i * 3 + 1] = Math.random() * 6;
+        ashPositions[i * 3 + 2] = (Math.random() - 0.5) * 7 + 0.5;
+    }
+    ashGeo.setAttribute('position', new THREE.BufferAttribute(ashPositions, 3));
+    const ashMat = new THREE.PointsMaterial({
+        color: 0x8a9ba8,
+        size: 0.035,
+        transparent: true,
+        opacity: 0.0
+    });
+    const ashParticles = new THREE.Points(ashGeo, ashMat);
+    scene.add(ashParticles);
+
+    // ==========================================
+    // INNER GAME STATE MACHINE (ON THE MONITOR)
+    // ==========================================
+    const game = {
+        started: false,
+        state: 'IDE', // 'IDE', 'VOID_WALK', 'SUB_TERMINAL', 'FINALE', 'SHUTDOWN'
+        cycleIndex: 0,
+        horrorLevel: 0, // 0 to 6
+        ideStep: 0,
+        subStep: 0,
+        finaleStep: 0,
+        typedChars: 0,
+        typeTargetText: IDE_PROMPTS[0].text,
+        glitchTimer: 0,
+        cameraShake: 0,
+        statusToast: '',
+        toastTimer: 0,
+        crtShutdownProgress: 0, // 0 to 1 during SHUTDOWN
+        camPullback: 0,
+        // Hollow Subject Avatar in VOID_WALK
+        subject: {
+            x: 160,
+            vx: 0,
+            animPhase: 0,
+            pulseTimer: 0,
+            fragments: 0
+        },
+        fallingItems: [],
+        spawnCooldown: 0
+    };
+
+    function setTypingText(str) {
+        game.typeTargetText = str;
+        game.typedChars = 0;
+    }
+
+    function showToast(msg, duration = 2.2) {
+        game.statusToast = msg;
+        game.toastTimer = duration;
+    }
+
+    // Handle central confirmation button press ([ ПРИНЯТЬ ])
+    function onConfirmActionPressed() {
+        if (game.state === 'SHUTDOWN') return;
+
+        sound.playKeyClick(0.85);
+        game.subject.pulseTimer = 0.3;
+
+        if (game.state === 'IDE') {
+            if (game.typedChars < game.typeTargetText.length) {
+                game.typedChars = game.typeTargetText.length;
+                return;
+            }
+            game.ideStep++;
+            if (game.ideStep < IDE_PROMPTS.length) {
+                setTypingText(IDE_PROMPTS[game.ideStep].text);
+                if (game.ideStep === 2) {
+                    sound.playDreadChord();
+                    game.glitchTimer = 0.45;
+                }
+            } else {
+                sound.playDreadChord();
+                game.state = 'VOID_WALK';
+                game.cycleIndex = 0;
+                game.horrorLevel = 1;
+                sound.setExistentialDepth(1);
+                resetVoidCycle();
+            }
+            return;
+        }
+
+        if (game.state === 'VOID_WALK') {
+            sound.playHollowPulse();
+            const currentCycle = CYCLES[game.cycleIndex];
+            if (game.subject.fragments >= currentCycle.tokensNeeded) {
+                game.subject.x = 505;
+                game.state = 'SUB_TERMINAL';
+                game.subStep = 0;
+                setTypingText(currentCycle.subRequest);
+                sound.playDreadChord();
+            } else {
+                showToast("НЕОБХОДИМО СОБРАТЬ ОСКОЛКИ СОЗНАНИЯ ДЛЯ КОМПИЛЯЦИИ", 1.8);
+            }
+            return;
+        }
+
+        if (game.state === 'SUB_TERMINAL') {
+            const currentCycle = CYCLES[game.cycleIndex];
+            if (game.typedChars < game.typeTargetText.length) {
+                game.typedChars = game.typeTargetText.length;
+                return;
+            }
+            game.subStep++;
+            sound.playHollowPulse();
+
+            if (game.subStep === 1) {
+                setTypingText(currentCycle.subProcess);
+                sound.playDreadChord();
+                game.glitchTimer = 0.4;
+                game.cameraShake = 0.18;
+            } else if (game.subStep === 2) {
+                setTypingText(currentCycle.subRealization);
+            } else {
+                game.cycleIndex++;
+                game.horrorLevel = Math.min(6, game.cycleIndex + 1);
+                sound.setExistentialDepth(game.horrorLevel);
+                game.glitchTimer = 0.55;
+                game.cameraShake = 0.28;
+
+                if (game.cycleIndex >= CYCLES.length) {
+                    // Enter Finale Sequence
+                    game.state = 'FINALE';
+                    game.finaleStep = 0;
+                    setTypingText(FINALE_STEPS[0].body);
+                    sound.playDreadChord();
+                } else {
+                    game.state = 'VOID_WALK';
+                    resetVoidCycle();
+                }
+            }
+            return;
+        }
+
+        if (game.state === 'FINALE') {
+            if (game.typedChars < game.typeTargetText.length) {
+                game.typedChars = game.typeTargetText.length;
+                return;
+            }
+            game.finaleStep++;
+            sound.playDreadChord();
+            game.glitchTimer = 0.5;
+            game.cameraShake = 0.22;
+
+            if (game.finaleStep === 1) {
+                // Disable left and right movement keys physically
+                btnLeft.disabled = true;
+                btnRight.disabled = true;
+                setTypingText(FINALE_STEPS[1].body);
+            } else if (game.finaleStep === 2) {
+                setTypingText(FINALE_STEPS[2].body);
+            } else {
+                // Trigger CRT Shutdown & Final Ending
+                game.state = 'SHUTDOWN';
+                game.crtShutdownProgress = 0;
+                btnConfirm.disabled = true;
+                document.getElementById('hud-hint').style.opacity = '0';
+                sound.playCRTPowerOff();
+                setTimeout(() => {
+                    const endOverlay = document.getElementById('ending-overlay');
+                    endOverlay.style.opacity = '1';
+                    endOverlay.style.pointerEvents = 'auto';
+                }, 3800);
+            }
+        }
+    }
+
+    function resetVoidCycle() {
+        game.subject.fragments = 0;
+        game.subject.x = 200;
+        game.fallingItems = [];
+        game.spawnCooldown = 0.5;
+        showToast("ДВИГАЙСЯ [◄ / ►] И СОБИРАЙ СВЕТЛЫЕ ФРАГМЕНТЫ СОЗНАНИЯ", 3.0);
+    }
+
+    // ==========================================
+    // INPUT HANDLING (3D RAYCASTER & KEYBOARD)
+    // ==========================================
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    const inputState = { left: false, right: false };
+
+    function setButtonPressed(btnObj, isPressed) {
+        if (btnObj.disabled) return;
+        btnObj.pressed = isPressed;
+        btnObj.targetY = isPressed ? 0.05 : 0.14;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        if (!game.started || game.state === 'SHUTDOWN') return;
+
+        raycaster.setFromCamera(mouse, camera);
+        const meshes = interactiveButtons.filter(b => !b.disabled).map(b => b.mesh);
+        const intersects = raycaster.intersectObjects(meshes);
+
+        interactiveButtons.forEach(b => b.hovered = false);
+        if (intersects.length > 0) {
+            const hitId = intersects[0].object.userData.buttonId;
+            const btn = interactiveButtons.find(b => b.id === hitId);
+            if (btn && !btn.disabled) btn.hovered = true;
+            document.body.style.cursor = 'pointer';
+        } else {
+            document.body.style.cursor = 'default';
+        }
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+        if (!game.started || game.state === 'SHUTDOWN') return;
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const meshes = interactiveButtons.filter(b => !b.disabled).map(b => b.mesh);
+        const intersects = raycaster.intersectObjects(meshes);
+
+        if (intersects.length > 0) {
+            const hitId = intersects[0].object.userData.buttonId;
+            if (hitId === 'LEFT' && !btnLeft.disabled) {
+                inputState.left = true;
+                setButtonPressed(btnLeft, true);
+                sound.playKeyClick(1.05);
+                game.subject.vx = -230;
+            } else if (hitId === 'RIGHT' && !btnRight.disabled) {
+                inputState.right = true;
+                setButtonPressed(btnRight, true);
+                sound.playKeyClick(0.95);
+                game.subject.vx = 230;
+            } else if (hitId === 'VIBE' && !btnConfirm.disabled) {
+                setButtonPressed(btnConfirm, true);
+                onConfirmActionPressed();
+            }
+        }
+    });
+
+    window.addEventListener('pointerup', () => {
+        inputState.left = false;
+        inputState.right = false;
+        interactiveButtons.forEach(b => setButtonPressed(b, false));
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (!game.started || game.state === 'SHUTDOWN') return;
+        if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && !btnLeft.disabled) {
+            if (!inputState.left) sound.playKeyClick(1.05);
+            inputState.left = true;
+            setButtonPressed(btnLeft, true);
+        } else if ((e.code === 'ArrowRight' || e.code === 'KeyD') && !btnRight.disabled) {
+            if (!inputState.right) sound.playKeyClick(0.95);
+            inputState.right = true;
+            setButtonPressed(btnRight, true);
+        } else if ((e.code === 'Space' || e.code === 'Enter') && !btnConfirm.disabled) {
+            e.preventDefault();
+            if (!btnConfirm.pressed) {
+                setButtonPressed(btnConfirm, true);
+                onConfirmActionPressed();
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+            inputState.left = false;
+            setButtonPressed(btnLeft, false);
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+            inputState.right = false;
+            setButtonPressed(btnRight, false);
+        } else if (e.code === 'Space' || e.code === 'Enter') {
+            setButtonPressed(btnConfirm, false);
+        }
+    });
+
+    // ==========================================
+    // INNER GAME LOGIC & DRAWING (640x480 CANVAS)
+    // ==========================================
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+        const words = text.split(' ');
+        let line = '';
+        let curY = y;
+        for (let n = 0; n < words.length; n++) {
+            const testLine = line + words[n] + ' ';
+            const metrics = ctx.measureText(testLine);
+            if (metrics.width > maxWidth && n > 0) {
+                ctx.fillText(line, x, curY);
+                line = words[n] + ' ';
+                curY += lineHeight;
+            } else {
+                line = testLine;
+            }
+        }
+        ctx.fillText(line, x, curY);
+        return curY + lineHeight;
+    }
+
+    // Draws a stark, hollow human silhouette fading into scanlines
+    function drawHollowSubject(ctx, x, y, scale, animPhase, fadeLevel = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        const alpha = Math.max(0.25, 1.0 - fadeLevel * 0.14);
+        const stepOffset = Math.sin(animPhase * 8) * 5;
+
+        // Shadow pool beneath
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.6 * alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 26, 16, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs
+        ctx.strokeStyle = `rgba(175, 190, 205, ${alpha})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-4, 6);
+        ctx.lineTo(-5 + stepOffset, 25);
+        ctx.moveTo(4, 6);
+        ctx.lineTo(5 - stepOffset, 25);
+        ctx.stroke();
+
+        // Torso (slightly hunched silhouette)
+        ctx.fillStyle = `rgba(140, 155, 170, ${alpha * 0.85})`;
+        ctx.beginPath();
+        ctx.moveTo(-9, -16);
+        ctx.lineTo(9, -16);
+        ctx.lineTo(6, 7);
+        ctx.lineTo(-6, 7);
+        ctx.closePath();
+        ctx.fill();
+
+        // Empty Void Hole in chest (growing with cycle)
+        ctx.fillStyle = '#050709';
+        ctx.beginPath();
+        ctx.arc(0, -6, 3 + fadeLevel * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Drooping Head
+        ctx.fillStyle = `rgba(195, 210, 222, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(1, -24, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glitching static lines across the figure
+        ctx.fillStyle = '#050709';
+        for (let sy = -30; sy < 24; sy += 6) {
+            ctx.fillRect(-12, sy, 24, 1.5);
+        }
+
+        ctx.restore();
+    }
+
+    function updateInnerGame(dt) {
+        if (!game.started) return;
+        if (game.glitchTimer > 0) game.glitchTimer -= dt;
+        if (game.cameraShake > 0) game.cameraShake = Math.max(0, game.cameraShake - dt * 0.8);
+        if (game.toastTimer > 0) game.toastTimer -= dt;
+        if (game.subject.pulseTimer > 0) game.subject.pulseTimer -= dt;
+
+        if (game.state === 'SHUTDOWN') {
+            game.crtShutdownProgress = Math.min(1.0, game.crtShutdownProgress + dt * 0.85);
+            game.camPullback = Math.min(1.0, game.camPullback + dt * 0.25);
+            return;
+        }
+
+        if (game.state === 'FINALE') {
+            game.camPullback = Math.min(0.65, game.camPullback + dt * 0.08);
+        }
+
+        // Typewriter effect
+        if (game.typedChars < game.typeTargetText.length) {
+            const prev = Math.floor(game.typedChars);
+            game.typedChars += dt * 46;
+            if (Math.floor(game.typedChars) > prev && Math.floor(game.typedChars) % 3 === 0) {
+                sound.playTypeBlip(game.state !== 'IDE');
+            }
+        }
+
+        if (game.state === 'VOID_WALK') {
+            const currentCycle = CYCLES[game.cycleIndex];
+            const moveSpeed = 220;
+            if (inputState.left) {
+                game.subject.vx = -moveSpeed;
+            } else if (inputState.right) {
+                game.subject.vx = moveSpeed;
+            } else {
+                game.subject.vx *= Math.pow(0.001, dt);
+            }
+
+            game.subject.x += game.subject.vx * dt;
+            game.subject.x = Math.max(60, Math.min(560, game.subject.x));
+
+            if (Math.abs(game.subject.vx) > 10) {
+                game.subject.animPhase += dt * 1.6;
+            } else {
+                game.subject.animPhase += dt * 0.25;
+            }
+
+            // Spawn fragments of consciousness vs entropy hazards
+            if (game.subject.fragments < currentCycle.tokensNeeded) {
+                game.spawnCooldown -= dt;
+                if (game.spawnCooldown <= 0) {
+                    const isFragment = Math.random() < 0.47;
+                    const fragmentLabels = ['ПАМЯТЬ', 'СМЫСЛ', 'СУБЪЕКТ', 'ВОЛЯ', 'ВЫБОР'];
+                    const hazardLabels = ['АПАТИЯ', 'ПУСТОТА', 'АВТОПИЛОТ', 'ЗАБВЕНИЕ', 'ШУМ'];
+                    game.fallingItems.push({
+                        x: 75 + Math.random() * 420,
+                        y: 65,
+                        vy: (100 + Math.random() * 60) * currentCycle.spawnSpeed,
+                        isFragment: isFragment,
+                        label: isFragment
+                            ? fragmentLabels[Math.floor(Math.random() * fragmentLabels.length)]
+                            : hazardLabels[Math.floor(Math.random() * hazardLabels.length)]
+                    });
+                    game.spawnCooldown = 0.65 / currentCycle.spawnSpeed;
+                }
+            } else {
+                if (game.subject.x > 485) {
+                    onConfirmActionPressed();
+                }
+            }
+
+            // Update falling items
+            for (let i = game.fallingItems.length - 1; i >= 0; i--) {
+                const it = game.fallingItems[i];
+                it.y += it.vy * dt;
+
+                const dx = Math.abs(it.x - game.subject.x);
+                const dy = Math.abs(it.y - 360);
+                if (dx < 40 && dy < 32) {
+                    if (it.isFragment) {
+                        game.subject.fragments++;
+                        sound.playCollect();
+                        if (game.subject.fragments >= currentCycle.tokensNeeded) {
+                            showToast("КОНТЕКСТ СОБРАН. НАЖМИ [ ПРИНЯТЬ ] ИЛИ ПОДОЙДИ К ТЕРМИНАЛУ СПРАВА", 4.0);
+                        }
+                    } else {
+                        sound.playDamage();
+                        game.glitchTimer = 0.35;
+                        game.cameraShake = 0.22;
+                        game.subject.fragments = Math.max(0, game.subject.fragments - 1);
+                        showToast("ПОТЕРЯ ИДЕНТИЧНОСТИ: ПУСТОТА ПОГЛОТИЛА ФРАГМЕНТ ПАМЯТИ", 1.6);
+                    }
+                    game.fallingItems.splice(i, 1);
+                    continue;
+                }
+
+                if (it.y > 410) {
+                    game.fallingItems.splice(i, 1);
+                }
+            }
+        }
+    }
+
+    function drawInnerGame(ctx, time) {
+        // If in SHUTDOWN state, draw CRT collapse effect
+        if (game.state === 'SHUTDOWN') {
+            ctx.fillStyle = '#020203';
+            ctx.fillRect(0, 0, 640, 480);
+
+            const p = game.crtShutdownProgress;
+            if (p < 0.45) {
+                const norm = p / 0.45;
+                const h = Math.max(2, 480 * (1 - norm));
+                ctx.fillStyle = '#d8e4ec';
+                ctx.fillRect(0, 240 - h / 2, 640, h);
+            } else if (p < 0.85) {
+                const norm = (p - 0.45) / 0.4;
+                const w = Math.max(2, 640 * (1 - norm));
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(320 - w / 2, 239, w, 2);
+            } else {
+                const norm = 1.0 - (p - 0.85) / 0.15;
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, norm)})`;
+                ctx.beginPath();
+                ctx.arc(320, 240, 3 * Math.max(0, norm), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            screenTexture.needsUpdate = true;
+            return;
+        }
+
+        // Base background
+        ctx.fillStyle = '#050608';
+        ctx.fillRect(0, 0, 640, 480);
+
+        if (game.state === 'IDE') {
+            drawIDEState(ctx, time);
+        } else if (game.state === 'VOID_WALK') {
+            drawVoidWalkState(ctx, time);
+        } else if (game.state === 'SUB_TERMINAL') {
+            drawSubTerminalState(ctx, time);
+        } else if (game.state === 'FINALE') {
+            drawFinaleState(ctx, time);
+        }
+
+        // Glitch Slice Effect
+        if (game.glitchTimer > 0) {
+            for (let i = 0; i < 6; i++) {
+                const sy = Math.random() * 460;
+                const sh = 6 + Math.random() * 24;
+                const offset = (Math.random() - 0.5) * 36;
+                ctx.drawImage(screenCanvas, 0, sy, 640, sh, offset, sy, 640, sh);
+            }
+            ctx.fillStyle = 'rgba(180, 200, 220, 0.08)';
+            ctx.fillRect(0, 0, 640, 480);
+        }
+
+        // CRT Scanlines & Cold Border
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        for (let y = 0; y < 480; y += 4) {
+            ctx.fillRect(0, y, 640, 2);
+        }
+        ctx.strokeStyle = '#1f262e';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, 636, 476);
+
+        screenTexture.needsUpdate = true;
+    }
+
+    function drawIDEState(ctx, time) {
+        ctx.fillStyle = '#0b0e12';
+        ctx.fillRect(0, 0, 640, 34);
+        ctx.fillStyle = '#9cb0bf';
+        ctx.font = 'bold 14px "Courier New", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('NULL_STUDIO // процесс: оптимизация_субъекта.sys', 14, 22);
+
+        // Sidebar
+        ctx.fillStyle = '#07090c';
+        ctx.fillRect(0, 34, 155, 446);
+        ctx.strokeStyle = '#181e24';
+        ctx.beginPath();
+        ctx.moveTo(155, 34);
+        ctx.lineTo(155, 480);
+        ctx.stroke();
+
+        const files = ['► память/', '  детство.bak', '  голос.null', '  сомнения.del', '  оператор.sys'];
+        ctx.font = '13px "Courier New", monospace';
+        files.forEach((f, idx) => {
+            ctx.fillStyle = idx >= 2 ? '#8f5b64' : '#586775';
+            ctx.fillText(f, 12, 65 + idx * 26);
+        });
+
+        // Main Code Area
+        ctx.fillStyle = '#3d4852';
+        ctx.font = '13px "Courier New", monospace';
+        ctx.fillText('1  // Ручное вмешательство заблокировано', 172, 62);
+        ctx.fillText('2  import { Erasure } from "./void/context";', 172, 84);
+        ctx.fillText('3  import { PassiveRelay } from "./operator.sys";', 172, 106);
+        ctx.fillText('4  while (operator.exists()) { delegateAll(operator); }', 172, 128);
+
+        // Dialogue Box
+        ctx.fillStyle = '#090c10';
+        ctx.strokeStyle = '#384654';
+        ctx.lineWidth = 2;
+        ctx.fillRect(172, 165, 446, 210);
+        ctx.strokeRect(172, 165, 446, 210);
+
+        const currentPrompt = IDE_PROMPTS[game.ideStep];
+        ctx.fillStyle = '#a37079';
+        ctx.font = 'bold 15px "Courier New", monospace';
+        ctx.fillText(currentPrompt.speaker, 188, 198);
+
+        ctx.fillStyle = '#c8d6e0';
+        ctx.font = '15px "Courier New", monospace';
+        const visibleText = game.typeTargetText.substring(0, Math.floor(game.typedChars));
+        wrapText(ctx, visibleText, 188, 230, 415, 24);
+
+        // Bottom Prompt
+        const pulse = 0.45 + Math.sin(time * 4) * 0.35;
+        ctx.fillStyle = `rgba(110, 130, 145, ${pulse * 0.4})`;
+        ctx.fillRect(172, 405, 446, 48);
+        ctx.strokeStyle = '#4a5a68';
+        ctx.strokeRect(172, 405, 446, 48);
+
+        ctx.fillStyle = '#d8e2eb';
+        ctx.font = 'bold 15px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('НАЖМИ [ ПРИНЯТЬ ] НА СТОЛЕ ИЛИ ПРОБЕЛ', 395, 434);
+    }
+
+    function drawVoidWalkState(ctx, time) {
+        const currentCycle = CYCLES[game.cycleIndex];
+
+        // Desolate Monochrome Gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, 480);
+        grad.addColorStop(0, '#040507');
+        grad.addColorStop(1, '#0d1117');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 640, 480);
+
+        // Eclipsing Black Hole / Void Circle in Background growing each cycle
+        const voidRadius = 35 + game.cycleIndex * 18 + Math.sin(time * 1.5) * 3;
+        ctx.strokeStyle = 'rgba(120, 140, 160, 0.18)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(320, 185, voidRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#020203';
+        ctx.beginPath();
+        ctx.arc(320, 185, voidRadius - 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Top Status Bar
+        ctx.fillStyle = '#080a0d';
+        ctx.fillRect(0, 0, 640, 52);
+        ctx.strokeStyle = '#252e38';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, 0, 640, 52);
+
+        ctx.fillStyle = '#b8c7d4';
+        ctx.font = 'bold 14px "Courier New", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(currentCycle.title, 14, 22);
+
+        ctx.fillStyle = '#8fa3b5';
+        ctx.fillText(
+            `СОБРАНО ФРАГМЕНТОВ Я: ${game.subject.fragments} / ${currentCycle.tokensNeeded}`,
+            14,
+            43
+        );
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#5c6b78';
+        ctx.fillText(`СУБЪЕКТНОСТЬ: ${Math.max(0, 80 - game.cycleIndex * 20)}%`, 625, 22);
+
+        // Barren Floor
+        ctx.fillStyle = '#080a0e';
+        ctx.fillRect(0, 390, 640, 90);
+        ctx.strokeStyle = '#222a33';
+        ctx.beginPath();
+        ctx.moveTo(0, 390);
+        ctx.lineTo(640, 390);
+        ctx.stroke();
+
+        // Left Structure: Empty Archive
+        ctx.fillStyle = '#0e1217';
+        ctx.strokeStyle = '#232b35';
+        ctx.fillRect(22, 330, 110, 60);
+        ctx.strokeRect(22, 330, 110, 60);
+        ctx.fillStyle = '#4e5b66';
+        ctx.font = '11px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ПУСТОЙ АРХИВ', 77, 320);
+
+        // Right Desk: Recursive Terminal inside the Void
+        const readyToCompile = game.subject.fragments >= currentCycle.tokensNeeded;
+        ctx.fillStyle = '#141920';
+        ctx.fillRect(485, 340, 120, 50);
+
+        ctx.fillStyle = '#202730';
+        ctx.fillRect(510, 282, 76, 58);
+        ctx.fillStyle = readyToCompile ? (Math.sin(time * 6) > 0 ? '#9cb0bf' : '#3a4854') : '#0b0e12';
+        ctx.fillRect(516, 288, 64, 46);
+
+        ctx.fillStyle = readyToCompile ? '#d0e0ec' : '#52606e';
+        ctx.font = 'bold 11px "Courier New", monospace';
+        ctx.fillText(readyToCompile ? 'ГОТОВО // ЖМИ [ ПРИНЯТЬ ]' : 'УЗЕЛ РЕКУРСИИ', 548, 272);
+
+        // Draw Falling Items
+        game.fallingItems.forEach(it => {
+            ctx.save();
+            ctx.translate(it.x, it.y);
+            if (it.isFragment) {
+                ctx.fillStyle = '#121921';
+                ctx.strokeStyle = '#9cb0bf';
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(-46, -13, 92, 26);
+                ctx.strokeRect(-46, -13, 92, 26);
+                ctx.fillStyle = '#d8e4ec';
+                ctx.font = 'bold 12px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(it.label, 0, 4);
+            } else {
+                ctx.fillStyle = '#1a0d10';
+                ctx.strokeStyle = '#7a424b';
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(-46, -13, 92, 26);
+                ctx.strokeRect(-46, -13, 92, 26);
+                ctx.fillStyle = '#a86b75';
+                ctx.font = 'bold 12px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(it.label, 0, 4);
+            }
+            ctx.restore();
+        });
+
+        // Draw the Hollow Subject Avatar
+        drawHollowSubject(
+            ctx,
+            game.subject.x,
+            364,
+            1.1,
+            game.subject.animPhase,
+            game.cycleIndex
+        );
+
+        // Bottom Bar
+        ctx.fillStyle = '#06080b';
+        ctx.fillRect(0, 432, 640, 48);
+        ctx.fillStyle = readyToCompile ? '#d0e0ec' : '#7c8c99';
+        ctx.font = '13px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        if (readyToCompile) {
+            ctx.fillText('>>> ФРАГМЕНТЫ СОБРАНЫ. НАЖМИ [ ПРИНЯТЬ ] ДЛЯ ПЕРЕДАЧИ СОЗНАНИЯ <<<', 320, 460);
+        } else if (game.toastTimer > 0) {
+            ctx.fillText(game.statusToast, 320, 460);
+        } else {
+            ctx.fillText('[◄ НАЗАД] / [ВПЕРЕД ►] — собирай светлые понятия, избегай темных блоков', 320, 460);
+        }
+    }
+
+    function drawSubTerminalState(ctx, time) {
+        ctx.fillStyle = '#080a0e';
+        ctx.fillRect(0, 0, 640, 480);
+
+        ctx.fillStyle = '#040507';
+        ctx.strokeStyle = '#3d4a57';
+        ctx.lineWidth = 2;
+        ctx.fillRect(24, 22, 592, 436);
+        ctx.strokeRect(24, 22, 592, 436);
+
+        // Header
+        ctx.fillStyle = '#12161c';
+        ctx.fillRect(26, 24, 588, 34);
+        ctx.fillStyle = '#9cb0bf';
+        ctx.font = 'bold 13px "Courier New", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('ВЛОЖЕННЫЙ ТЕРМИНАЛ // ГЛУБИНА ОТЧУЖДЕНИЯ: УРОВЕНЬ ' + (game.cycleIndex + 2), 38, 46);
+
+        // Sub-Window: Recursive Corridor of Monitors
+        ctx.fillStyle = '#020304';
+        ctx.strokeStyle = '#252f38';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(46, 72, 548, 135);
+        ctx.strokeRect(46, 72, 548, 135);
+
+        for (let d = 0; d < 4; d++) {
+            ctx.strokeStyle = `rgba(140, 160, 180, ${0.32 - d * 0.07})`;
+            ctx.strokeRect(350 + d * 22, 85 + d * 11, 170 - d * 44, 105 - d * 22);
+        }
+
+        drawHollowSubject(ctx, 270, 162, 0.85, time * 0.8, game.cycleIndex + 1);
+
+        ctx.fillStyle = '#5c6b78';
+        ctx.font = '12px "Courier New", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Оператор внутри экрана повторяет твое движение...', 58, 94);
+
+        // Text Area
+        ctx.fillStyle = '#07090c';
+        ctx.fillRect(46, 220, 548, 168);
+        ctx.strokeStyle = game.subStep === 1 ? '#7a4b53' : '#26303a';
+        ctx.strokeRect(46, 220, 548, 168);
+
+        const visibleText = game.typeTargetText.substring(0, Math.floor(game.typedChars));
+
+        if (game.subStep === 0) {
+            ctx.fillStyle = '#7c8f9e';
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillText('> ВНУТРЕННИЙ ПОТОК:', 64, 248);
+            ctx.fillStyle = '#c4d2de';
+            ctx.font = '15px "Courier New", monospace';
+            wrapText(ctx, visibleText, 64, 278, 512, 24);
+        } else if (game.subStep === 1) {
+            ctx.fillStyle = '#9e6b74';
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillText('> ОТЧЕТ СИСТЕМЫ:', 64, 248);
+            ctx.fillStyle = '#dce6ef';
+            ctx.font = '15px "Courier New", monospace';
+            wrapText(ctx, visibleText, 64, 278, 512, 24);
+        } else {
+            ctx.fillStyle = '#6c7c8a';
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillText('> ОСОЗНАНИЕ:', 64, 248);
+            ctx.fillStyle = '#9cb0bf';
+            ctx.font = 'italic 15px "Courier New", monospace';
+            wrapText(ctx, visibleText, 64, 278, 512, 24);
+        }
+
+        // Bottom Button Prompt
+        const pulse = 0.5 + Math.sin(time * 5) * 0.35;
+        ctx.fillStyle = `rgba(120, 140, 160, ${pulse * 0.3})`;
+        ctx.fillRect(46, 400, 548, 42);
+        ctx.strokeStyle = '#4a5a68';
+        ctx.strokeRect(46, 400, 548, 42);
+
+        ctx.fillStyle = '#d8e2eb';
+        ctx.font = 'bold 14px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('НАЖМИ [ ПРИНЯТЬ ] — ПОДТВЕРДИТЬ ОТЧУЖДЕНИЕ', 320, 426);
+    }
+
+    function drawFinaleState(ctx, time) {
+        // Recursive Tunnel into Nothingness
+        for (let i = 0; i < 9; i++) {
+            const inset = i * 26 + ((time * 14) % 26);
+            ctx.strokeStyle = `rgba(110, 130, 145, ${0.35 - i * 0.035})`;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(inset * 1.3, inset, 640 - inset * 2.6, 480 - inset * 2);
+        }
+
+        ctx.fillStyle = 'rgba(5, 7, 10, 0.94)';
+        ctx.fillRect(64, 70, 512, 340);
+        ctx.strokeStyle = '#4a5866';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(64, 70, 512, 340);
+
+        const stepData = FINALE_STEPS[game.finaleStep];
+        ctx.fillStyle = '#9e6b74';
+        ctx.font = 'bold 16px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(stepData.header, 320, 118);
+
+        ctx.strokeStyle = '#1f262e';
+        ctx.beginPath();
+        ctx.moveTo(100, 138);
+        ctx.lineTo(540, 138);
+        ctx.stroke();
+
+        ctx.fillStyle = '#c8d6e2';
+        ctx.font = '16px "Courier New", monospace';
+        ctx.textAlign = 'left';
+        const visibleText = game.typeTargetText.substring(0, Math.floor(game.typedChars));
+        wrapText(ctx, visibleText, 92, 182, 456, 28);
+
+        const pulse = 0.5 + Math.sin(time * 4) * 0.4;
+        ctx.fillStyle = `rgba(158, 107, 116, ${pulse * 0.35})`;
+        ctx.fillRect(92, 338, 456, 44);
+        ctx.strokeStyle = '#7a4b53';
+        ctx.strokeRect(92, 338, 456, 44);
+
+        ctx.fillStyle = '#e2ebf2';
+        ctx.font = 'bold 14px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        const btnLabel = game.finaleStep < 2
+            ? 'НАЖМИ [ ПРИНЯТЬ ] — ПРОДОЛЖИТЬ'
+            : 'НАЖМИ [ ПРИНЯТЬ ] — ЗАВЕРШИТЬ ПРИСУТСТВИЕ';
+        ctx.fillText(btnLabel, 320, 365);
+    }
+
+    // ==========================================
+    // MAIN ANIMATION LOOP & 3D EXISTENTIAL MUTATIONS
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.1);
+        const elapsed = clock.getElapsedTime();
+
+        updateInnerGame(dt);
+        drawInnerGame(sCtx, elapsed);
+
+        // Animate 3D Interactive Buttons (Disabled buttons sink into the void)
+        interactiveButtons.forEach(btn => {
+            const targetY = btn.disabled ? -0.35 : btn.targetY;
+            btn.group.position.y += (targetY - btn.group.position.y) * 0.12;
+            if (btn.hovered && !btn.pressed && !btn.disabled) {
+                btn.sideMat.color.setHex(0x323d4a);
+            } else {
+                btn.sideMat.color.setHex(0x1a1e24);
+            }
+        });
+
+        // 1. Personal Props Derealization (Turn wireframe at Level 2, fade out completely at Level 3+)
+        propMat.wireframe = game.horrorLevel >= 2;
+        const targetPropOpacity = game.horrorLevel >= 3 ? 0.0 : (game.horrorLevel === 2 ? 0.35 : 1.0);
+        propMat.opacity += (targetPropOpacity - propMat.opacity) * 0.03;
+        personalPropsGroup.visible = propMat.opacity > 0.01;
+
+        // Desk Lamp dies as warmth leaves the world
+        const targetLampIntensity = game.horrorLevel >= 2 ? 0.0 : 0.55;
+        deskLampLight.intensity += (targetLampIntensity - deskLampLight.intensity) * 0.04;
+
+        // Back wall dissolves into the infinite void
+        const targetWallOpacity = game.horrorLevel >= 3 ? 0.0 : 1.0;
+        wallMat.opacity += (targetWallOpacity - wallMat.opacity) * 0.025;
+        backWall.visible = wallMat.opacity > 0.01;
+
+        // 2. Ash / Static Particles (Horror Level >= 2)
+        const targetAshOpacity = game.horrorLevel >= 2 ? 0.55 : 0.0;
+        ashMat.opacity += (targetAshOpacity - ashMat.opacity) * 0.03;
+        if (ashMat.opacity > 0.01) {
+            const posArr = ashGeo.attributes.position.array;
+            for (let i = 0; i < ashCount; i++) {
+                posArr[i * 3 + 1] -= dt * (0.22 + (i % 4) * 0.06);
+                if (posArr[i * 3 + 1] < 0.1) posArr[i * 3 + 1] = 5.8;
+            }
+            ashGeo.attributes.position.needsUpdate = true;
+        }
+
+        // 3. Floating Recursive Monitor Frames (Horror Level >= 3)
+        const targetFrameOpacity = game.horrorLevel >= 3 ? 0.28 : 0.0;
+        frameWireMat.opacity += (targetFrameOpacity - frameWireMat.opacity) * 0.03;
+        floatingFramesGroup.children.forEach((frame, idx) => {
+            frame.position.y += Math.sin(elapsed * 0.7 + idx) * 0.0015;
+        });
+
+        // 4. Towering Black Monoliths Rising in the Abyss (Horror Level >= 4)
+        const targetMonoY = game.horrorLevel >= 5 ? 2.5 : (game.horrorLevel === 4 ? 0.5 : -10.0);
+        const targetMonoWireOpacity = game.horrorLevel >= 4 ? 0.22 : 0.0;
+        monoWireMat.opacity += (targetMonoWireOpacity - monoWireMat.opacity) * 0.03;
+        monolithsGroup.children.forEach((m) => {
+            m.position.y += (targetMonoY - m.position.y) * 0.02;
+        });
+
+        // 5. Monitor Light & Shutdown Transitions
+        if (game.state === 'SHUTDOWN') {
+            monitorLight.intensity = Math.max(0, 1.35 * (1.0 - game.crtShutdownProgress));
+            ledMat.color.setHex(0x1a1e22);
+            voidColdLight.intensity = Math.max(0.05, (1.0 - game.crtShutdownProgress) * 0.5);
+        } else if (game.horrorLevel >= 4) {
+            ledMat.color.setHex(0x8a4b53);
+            voidColdLight.intensity = 0.65;
+            monitorLight.color.setHex(0x708899);
+        } else {
+            ledMat.color.setHex(0x7a9a88);
+            voidColdLight.intensity = 0.0;
+            monitorLight.color.setHex(0x88aab8);
+        }
+
+        // Camera Parallax + Finale Pullback into the Abyss
+        const shakeX = (Math.random() - 0.5) * game.cameraShake;
+        const shakeY = (Math.random() - 0.5) * game.cameraShake;
+        const pullbackZ = game.camPullback * 3.8;
+        const pullbackY = game.camPullback * 0.9;
+
+        const targetCamX = baseCamPos.x + mouse.x * 0.22 * (1 - game.camPullback) + shakeX;
+        const targetCamY = baseCamPos.y + pullbackY + mouse.y * 0.14 * (1 - game.camPullback) + shakeY;
+        const targetCamZ = baseCamPos.z + pullbackZ;
+
+        camera.position.x += (targetCamX - camera.position.x) * 0.06;
+        camera.position.y += (targetCamY - camera.position.y) * 0.06;
+        camera.position.z += (targetCamZ - camera.position.z) * 0.04;
+        camera.lookAt(baseCamLook);
+
+        renderer.render(scene, camera);
+    }
+
+    // Resize Handling
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Start Session Overlay Button
+    const startBtn = document.getElementById('start-btn');
+    const introOverlay = document.getElementById('intro-overlay');
+    startBtn.addEventListener('click', () => {
+        sound.init();
+        sound.playKeyClick(1.0);
+        introOverlay.style.opacity = '0';
+        setTimeout(() => {
+            introOverlay.style.display = 'none';
+            game.started = true;
+        }, 1200);
+    });
+
+    // Restart Button in Final Ending Overlay
+    const restartBtn = document.getElementById('restart-btn');
+    restartBtn.addEventListener('click', () => {
+        const endOverlay = document.getElementById('ending-overlay');
+        endOverlay.style.opacity = '0';
+        endOverlay.style.pointerEvents = 'none';
+
+        // Reset Game State
+        game.state = 'IDE';
+        game.cycleIndex = 0;
+        game.horrorLevel = 0;
+        game.ideStep = 0;
+        game.subStep = 0;
+        game.finaleStep = 0;
+        game.crtShutdownProgress = 0;
+        game.camPullback = 0;
+        btnLeft.disabled = false;
+        btnRight.disabled = false;
+        btnConfirm.disabled = false;
+        monitorLight.intensity = 1.35;
+        document.getElementById('hud-hint').style.opacity = '1';
+        sound.setExistentialDepth(0);
+        sound.playKeyClick(1.0);
+        setTypingText(IDE_PROMPTS[0].text);
+    });
+
+    animate();
+})();
+</script>
+</body>
+</html>
